@@ -1,0 +1,19 @@
+@startuml classifiers
+' Варианты использования: Классификаторы объектов. Исполнители проверяются на сервере.
+
+left to right direction
+actor "Администратор" as a0
+actor "Методист" as a1
+usecase "GET classifiers/[id]" as u0
+usecase "PATCH classifiers/[id]" as u1
+usecase "GET classifiers" as u2
+usecase "POST classifiers" as u3
+a0 -- u0
+a1 -- u0
+a0 -- u1
+a1 -- u1
+a0 -- u2
+a1 -- u2
+a0 -- u3
+a1 -- u3
+@enduml

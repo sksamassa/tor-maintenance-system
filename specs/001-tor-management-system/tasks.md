@@ -227,13 +227,13 @@ out-of-range values, and verify only the out-of-range value is flagged and the i
   (exactly one value column populated), `fault_type`, and `fault_record`
 - [X] T060 [US3] Write the PL/pgSQL function `evaluate_parameter_value` and the
   `parameter_reading` BEFORE INSERT/UPDATE trigger in `db/functions/evaluate_parameter_value.sql`
-- [ ] T061 [P] [US3] Implement parameter repository in `src/db/repositories/parameter.repository.ts`
+- [X] T061 [P] [US3] Implement parameter repository in `src/db/repositories/parameter.repository.ts`
   (definitions, constraints, readings, faults)
-- [ ] T062 [US3] Implement the params service in `src/domain/params/service.ts`, mapping database
+- [X] T062 [US3] Implement the params service in `src/domain/params/service.ts`, mapping database
   violations to `422` with the violated constraint in `details`
-- [ ] T063 [P] [US3] Implement API routes `app/api/v1/parameters/route.ts`,
+- [X] T063 [P] [US3] Implement API routes `app/api/v1/parameters/route.ts`,
   `app/api/v1/parameters/[id]/constraints/route.ts`, and `app/api/v1/instances/[id]/readings/route.ts`
-- [ ] T064 [P] [US3] Implement API routes `app/api/v1/fault-types/route.ts` and
+- [X] T064 [P] [US3] Implement API routes `app/api/v1/fault-types/route.ts` and
   `app/api/v1/instances/[id]/faults/route.ts`
 - [ ] T065 [P] [US3] Build the parameter composition screen `app/(app)/parameters/page.tsx` for editing
   per-subclass parameter sets and their constraints
@@ -302,27 +302,27 @@ order each with its mandated artifact, every figure is numbered and referenced, 
 
 ### Implementation for User Story 5
 
-- [ ] T082 [US5] Author stage 1 diagram sources `docs/diagrams/analysis/objects-tor.puml`,
+- [X] T082 [US5] Author stage 1 diagram sources `docs/diagrams/analysis/objects-tor.puml`,
   `work-structure.puml`, `rules-constraints.puml`, `planning.puml` — one set per sampled source document,
   suffixed by document short name (DR-003)
-- [ ] T083 [P] [US5] Author stage 2 diagram sources `docs/diagrams/usecases/configure-model.puml`,
+- [X] T083 [P] [US5] Author stage 2 diagram sources `docs/diagrams/usecases/configure-model.puml`,
   `classifiers.puml`, `templates.puml`, `parameters.puml`, `planning-accounting.puml` with use case
   descriptions (DR-004)
-- [ ] T084 [P] [US5] Author stage 3 diagram sources `docs/diagrams/design/objects-classes.puml`,
+- [X] T084 [P] [US5] Author stage 3 diagram sources `docs/diagrams/design/objects-classes.puml`,
   `normative-classes.puml`, `params-classes.puml`, `planning-classes.puml`, `org-classes.puml` with
   attributes and operations (DR-005)
-- [ ] T085 [US5] Author stage 4 ER diagram source `docs/diagrams/storage/er.puml` in Object-Relational
+- [X] T085 [US5] Author stage 4 ER diagram source `docs/diagrams/storage/er.puml` in Object-Relational
   (Metric) form derived from the timestamped migrations in `db/migrations/` (DR-006)
-- [ ] T086 [US5] Build the figure renderer `scripts/render-diagrams.mjs` producing PNGs into
+- [X] T086 [US5] Build the figure renderer `scripts/render-diagrams.mjs` producing PNGs into
   `docs/diagrams/out/` and a manifest `docs/diagrams/manifest.json` of figure numbers to files
-- [ ] T087 [US5] Build the report assembler `docs/report/build_report.py` using python-docx to fill
+- [X] T087 [US5] Build the report assembler `docs/report/build_report.py` using python-docx to fill
   `2378__МОПИС_задание_3.2.docx` while preserving the title page, inserting figures from the manifest, and
   writing the four stages, testing section, conclusion, sources, and both appendices (DR-002, DR-008, DR-009)
-- [ ] T088 [US5] Write the metadata-script appendix to `docs/report/appendix-1-metadata.md` from
+- [X] T088 [US5] Write the metadata-script appendix to `docs/report/appendix-1-metadata.md` from
   the timestamped migrations in `db/migrations/` and `db/functions/*.sql` with comments intact (DR-007)
-- [ ] T089 [US5] Write the testing section to `docs/report/section-testing.md` from the integration test run
+- [X] T089 [US5] Write the testing section to `docs/report/section-testing.md` from the integration test run
   of the SQL procedures (DR-009)
-- [ ] T090 [US5] Complete `docs/traceability.md` for the report chain and cross-check every DR in
+- [X] T090 [US5] Complete `docs/traceability.md` for the report chain and cross-check every DR in
   `spec.md` against a report section or appendix
 - [ ] T091 [US5] Run `pnpm test -- tests/report/report-structure.test.ts tests/report/formatting.test.ts` and
   confirm both validators pass against the built report
@@ -340,13 +340,13 @@ order each with its mandated artifact, every figure is numbered and referenced, 
   `scripts/quality-gate.mjs` (Principle I)
 - [ ] T094 [P] Add ADRs in `docs/adr/` for the six most consequential decisions from
   [research.md](./research.md) (D2, D3, D5, D6, D7, D9)
-- [ ] T095 [P] Complete `docs/glossary.md` and confirm terminology consistency across UI strings, schema
+- [X] T095 [P] Complete `docs/glossary.md` and confirm terminology consistency across UI strings, schema
   comments, and the report (FR-027)
 - [ ] T096 [P] Externalise all Russian UI strings into `src/ui/messages/ru.ts` so no user-facing text is
   hard-coded in logic (constitution, technology constraints)
 - [ ] T097 Accessibility pass: keyboard navigation and labels on all forms, verified and fixed across
   `app/(app)/**/page.tsx` (WCAG 2.1 AA)
-- [ ] T098 Verify every file in `src/domain/**` is ≤300 lines, every function ≤50 lines, and complexity
+- [X] T098 Verify every file in `src/domain/**` is ≤300 lines, every function ≤50 lines, and complexity
   ≤10, with the thresholds enforced in `eslint.config.mjs`; refactor violations
 - [ ] T099 Run the full [quickstart.md](./quickstart.md) validation suite VS-1 … VS-8 and record the results
   in its §5.2 run record

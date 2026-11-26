@@ -84,6 +84,14 @@
 |---|---|
 | `listParameters()` | `service.ts` |
 | `listRecentReadings(limit = 20)` | `service.ts` |
+| `listDefinitions()` | `service.ts` |
+| `createDefinition(input)` | `service.ts` |
+| `listInstanceReadings(instanceId)` | `service.ts` |
+| `createReading(input)` | `service.ts` |
+| `listFaultTypeOptions()` | `service.ts` |
+| `createFaultType(input)` | `service.ts` |
+| `listInstanceFaults(instanceId)` | `service.ts` |
+| `createFault(input)` | `service.ts` |
 
 ## Планирование и учёт ТОР
 

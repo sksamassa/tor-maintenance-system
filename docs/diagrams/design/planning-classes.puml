@@ -1,0 +1,53 @@
+@startuml planning-classes
+' Модель классов этапа проектирования: Планирование и учёт.
+
+class maintenance_plan {
+  id
+  instance_id
+  period_start
+  period_end
+  state
+  normative_snapshot
+  issued_at
+  issued_by
+  --
+  + generatePlanAction()
+  + recordExecutionAction()
+  + createPlan()
+  + getPlan()
+  + listPlansByInstance()
+  + listPlanWorks()
+  + issuePlan()
+  + closePlan()
+  + updatePlanWork()
+  + addEmergencyWork()
+  + listOpenWorkOptions()
+  + recordExecution()
+}
+class plan_work {
+  id
+  plan_id
+  work_type_id
+  template_id
+  seq
+  due_date
+  due_interval_days
+  required_resources
+  status
+  deviation_reason
+  created_outside_template
+}
+class work_execution {
+  id
+  plan_work_id
+  executed_at
+  performed_by
+  note
+}
+class resource_consumption {
+  id
+  work_execution_id
+  resource_type_id
+  quantity
+}
+@enduml

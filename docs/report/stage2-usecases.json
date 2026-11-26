@@ -25,6 +25,54 @@
       "actor": "Администратор, Методист"
     },
     {
+      "url": "/api/v1/fault-types",
+      "method": "GET",
+      "action": "просмотр",
+      "actor": "Администратор, Методист"
+    },
+    {
+      "url": "/api/v1/fault-types",
+      "method": "POST",
+      "action": "создание",
+      "actor": "Администратор, Методист"
+    },
+    {
+      "url": "/api/v1/faults",
+      "method": "GET",
+      "action": "просмотр",
+      "actor": "любой аутентифицированный пользователь"
+    },
+    {
+      "url": "/api/v1/faults",
+      "method": "POST",
+      "action": "создание",
+      "actor": "любой аутентифицированный пользователь"
+    },
+    {
+      "url": "/api/v1/instances/[id]/readings",
+      "method": "GET",
+      "action": "просмотр",
+      "actor": "любой аутентифицированный пользователь"
+    },
+    {
+      "url": "/api/v1/instances/[id]/readings",
+      "method": "POST",
+      "action": "создание",
+      "actor": "любой аутентифицированный пользователь"
+    },
+    {
+      "url": "/api/v1/parameters",
+      "method": "GET",
+      "action": "просмотр",
+      "actor": "Администратор, Методист"
+    },
+    {
+      "url": "/api/v1/parameters",
+      "method": "POST",
+      "action": "создание",
+      "actor": "Администратор, Методист"
+    },
+    {
       "url": "/api/v1/plans/[id]/close",
       "method": "POST",
       "action": "создание",

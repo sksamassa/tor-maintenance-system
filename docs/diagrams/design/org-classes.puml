@@ -1,0 +1,31 @@
+@startuml org-classes
+' Модель классов этапа проектирования: Организация ТОР.
+
+class role {
+  id
+  code
+  name
+  is_active
+  --
+  + createConstraintAction()
+  + deleteConstraintAction()
+  + assignRoleAction()
+  + listRolesWithHolders()
+  + listConstraints()
+  + createConstraint()
+  + deleteConstraint()
+  + listAssignments()
+  + createAssignment()
+  + listOrgVariants()
+  + listActiveUsers()
+}
+class role_assignment {
+  id
+  role_id
+  user_id
+  scope_kind
+  scope_id
+  valid_from
+  valid_to
+}
+@enduml

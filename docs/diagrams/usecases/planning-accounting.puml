@@ -1,0 +1,37 @@
+@startuml planning-accounting
+' Варианты использования: Планы и учёт выполнения. Исполнители проверяются на сервере.
+
+left to right direction
+actor "Администратор" as a0
+actor "Инженер" as a1
+actor "Исполнитель" as a2
+actor "Планировщик" as a3
+actor "любой аутентифицированный пользователь" as a4
+usecase "POST plans/[id]/close" as u0
+usecase "POST plans/[id]/issue" as u1
+usecase "GET plans/[id]" as u2
+usecase "POST plans/[id]/works/[workId]/execution" as u3
+usecase "PATCH plans/[id]/works/[workId]" as u4
+usecase "POST plans/[id]/works" as u5
+usecase "GET plans" as u6
+usecase "POST plans" as u7
+a0 -- u0
+a3 -- u0
+a0 -- u1
+a3 -- u1
+a4 -- u2
+a0 -- u3
+a3 -- u3
+a1 -- u3
+a2 -- u3
+a0 -- u4
+a3 -- u4
+a1 -- u4
+a0 -- u5
+a3 -- u5
+a1 -- u5
+a0 -- u6
+a3 -- u6
+a0 -- u7
+a3 -- u7
+@enduml

@@ -26,11 +26,11 @@
 | FR-008 | Формирование шаблонов ТОР | NormativeRule | `normative_rule` | `1795712981000_templates.sql` | `createRule` | `src/domain/normative` | planned |
 | FR-009 | Ведение классификаторов и справочников | WorkType | `work_type` | `1795712980000_classifier_work_type.sql` | `deleteWorkType` (409) | `src/domain/normative` | built |
 | FR-010 | Настройка модели ТОР | MaintenancePlan | `maintenance_plan` | `1795712983000_plans.sql` | `issuePlan` | `src/domain/planning` | built |
-| FR-011 | Редактирование параметров объектов | ParameterConstraint | `parameter_constraint` | `0006_parameters.sql` | `createParameterConstraint` | `src/domain/params` | planned |
-| FR-012 | Редактирование параметров объектов | ParameterReading | `parameter_reading` | `0006_parameters.sql` | `createReading` | `src/domain/params` | planned |
+| FR-011 | Редактирование параметров объектов | ParameterDef | `parameter_def` | `1795712986000_parameters.sql` | `createParameterDef` | `src/domain/params` | built |
+| FR-012 | Редактирование параметров объектов | ParameterReading | `parameter_reading` | `1795712986000_parameters.sql` | `createReading` | `src/domain/params` | built |
 | FR-013 | Редактирование параметров объектов | ParameterReading | `parameter_reading` | `0006_parameters.sql` | `createReading` (422) | `src/domain/params` | built |
 | FR-014 | Редактирование параметров объектов | ParameterReading | `parameter_reading` | `0006_parameters.sql` | `listReadings` | `src/domain/params` | built |
-| FR-015 | Редактирование параметров объектов | FaultRecord | `fault_record` | `0006_parameters.sql` | `createFault` | `src/domain/params` | planned |
+| FR-015 | Редактирование параметров объектов | FaultRecord | `fault_record` | `1795712986000_parameters.sql` | `createFault` | `src/domain/params` | built |
 | FR-016 | Планирование и учёт ТОР | MaintenancePlan | `maintenance_plan` | `1795712983000_plans.sql` | `createPlan`, `listPlanWorks` | `src/domain/planning` | built |
 | FR-017 | Планирование и учёт ТОР | WorkExecution | `work_execution` | `1795712983000_plans.sql` | `recordExecution` | `src/domain/planning` | built |
 | FR-018 | Планирование и учёт ТОР | PlanWork | `plan_work` | `1795712983000_plans.sql` | `updatePlanWork` | `src/domain/planning` | built |

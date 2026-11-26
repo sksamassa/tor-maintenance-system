@@ -26,6 +26,12 @@ import {
   updatePlanWorkSchema,
 } from "@/domain/planning/schemas";
 import {
+  createFaultSchema,
+  createFaultTypeSchema,
+  createParameterDefSchema,
+  createReadingSchema,
+} from "@/domain/params/schemas";
+import {
   createRoleAssignmentSchema,
   createRoleConstraintSchema,
 } from "@/domain/org/schemas";
@@ -388,6 +394,110 @@ function organizationPaths(): Record<string, JsonSchema> {
   };
 }
 
+/** Parameter control and fault accounting (phase 5). */
+function parametersPaths(): Record<string, JsonSchema> {
+  const tag = "parameters";
+
+  return {
+    "/api/v1/parameters": {
+      get: {
+        tags: [tag],
+        operationId: "listParameters",
+        summary: "Определения параметров",
+        responses: {
+          "200": { description: "Список параметров." },
+          ...errorResponses(401, 403, 500),
+        },
+      },
+      post: {
+        tags: [tag],
+        operationId: "createParameterDef",
+        summary: "Объявить параметр класса объектов",
+        requestBody: {
+          required: true,
+          content: jsonContent(toJsonSchema(createParameterDefSchema, "input")),
+        },
+        responses: {
+          "201": { description: "Параметр объявлен." },
+          ...errorResponses(400, 401, 403, 404, 409, 500),
+        },
+      },
+    },
+    "/api/v1/instances/{id}/readings": {
+      parameters: idParameters(),
+      get: {
+        tags: [tag],
+        operationId: "listInstanceReadings",
+        summary: "Результаты контроля параметров экземпляра",
+        responses: {
+          "200": { description: "Список измерений с признаком допуска." },
+          ...errorResponses(401, 403, 404, 500),
+        },
+      },
+      post: {
+        tags: [tag],
+        operationId: "createReading",
+        summary: "Зарегистрировать измерение (422 вне перечня допустимых)",
+        requestBody: {
+          required: true,
+          content: jsonContent(toJsonSchema(createReadingSchema, "input")),
+        },
+        responses: {
+          "201": { description: "Измерение сохранено; признак допуска вычислен базой." },
+          ...errorResponses(400, 401, 403, 404, 409, 422, 500),
+        },
+      },
+    },
+    "/api/v1/fault-types": {
+      get: {
+        tags: [tag],
+        operationId: "listFaultTypes",
+        summary: "Классификатор неисправностей",
+        responses: {
+          "200": { description: "Список видов неисправностей." },
+          ...errorResponses(401, 403, 500),
+        },
+      },
+      post: {
+        tags: [tag],
+        operationId: "createFaultType",
+        summary: "Добавить вид неисправности",
+        requestBody: {
+          required: true,
+          content: jsonContent(toJsonSchema(createFaultTypeSchema, "input")),
+        },
+        responses: {
+          "201": { description: "Вид неисправности добавлен." },
+          ...errorResponses(400, 401, 403, 409, 500),
+        },
+      },
+    },
+    "/api/v1/faults": {
+      get: {
+        tags: [tag],
+        operationId: "listFaults",
+        summary: "Неисправности экземпляра (параметр instanceId)",
+        responses: {
+          "200": { description: "Список зафиксированных неисправностей." },
+          ...errorResponses(400, 401, 403, 500),
+        },
+      },
+      post: {
+        tags: [tag],
+        operationId: "createFault",
+        summary: "Зафиксировать неисправность",
+        requestBody: {
+          required: true,
+          content: jsonContent(toJsonSchema(createFaultSchema, "input")),
+        },
+        responses: {
+          "201": { description: "Неисправность зафиксирована." },
+          ...errorResponses(400, 401, 403, 404, 409, 500),
+        },
+      },
+    },
+  };
+}
 function normativePaths(): Record<string, JsonSchema> {
   const classifiers = {
     tag: "classifiers",
@@ -510,6 +620,7 @@ export function buildOpenApiDocument(): Record<string, unknown> {
       { name: "templates", description: "Шаблоны ТОР (маршрутные технологии)" },
       { name: "plans", description: "Планы ТОР и учёт выполнения" },
       { name: "org", description: "Организация ТОР: роли и ограничения" },
+      { name: "parameters", description: "Параметры, контроль и неисправности" },
     ],
     paths: {
       "/api/v1/health": { get: healthOperation() },
@@ -518,6 +629,7 @@ export function buildOpenApiDocument(): Record<string, unknown> {
       ...normativePaths(),
       ...planningPaths(),
       ...organizationPaths(),
+      ...parametersPaths(),
     },
     components: {
       securitySchemes: {

@@ -1,0 +1,240 @@
+@startuml er
+' Объектно-реляционная (Metric) форма: сущность — таблица, PK/FK помечены. Источник: db/migrations.
+
+entity "app_user" as app_user {
+  id
+  email
+  password_hash
+  display_name
+  is_active
+  created_at
+}
+entity "audit_log" as audit_log {
+  id
+  entity
+  entity_id
+  action
+  actor_id
+  changed_at
+  before
+  after
+}
+entity "equipment_instance" as equipment_instance {
+  id
+  classifier_id
+  identification_type
+  serial_number
+  batch_ref
+  status
+  commissioned_at
+  retired_at
+}
+entity "fault_record" as fault_record {
+  id
+  instance_id
+  fault_type_id
+  work_type_id
+  detected_at
+  note
+}
+entity "fault_type" as fault_type {
+  id
+  code
+  name
+  is_active
+}
+entity "maintenance_plan" as maintenance_plan {
+  id
+  instance_id
+  period_start
+  period_end
+  state
+  normative_snapshot
+  issued_at
+  issued_by
+}
+entity "maintenance_template" as maintenance_template {
+  id
+  target_kind
+  classifier_id
+  component_ref
+  name
+  version
+  status
+  valid_from
+  valid_to
+}
+entity "normative_rule" as normative_rule {
+  id
+  scope_kind
+  scope_id
+  rule_kind
+  expression
+  period_days
+  valid_from
+  valid_to
+  version
+}
+entity "org_variant" as org_variant {
+  id
+  code
+  name
+  is_active
+}
+entity "org_variant_role" as org_variant_role {
+  id
+  org_variant_id
+  role_id
+}
+entity "parameter_constraint" as parameter_constraint {
+  id
+  parameter_def_id
+  kind
+  min_value
+  max_value
+  enum_values
+  tolerance
+  effective_from
+}
+entity "parameter_def" as parameter_def {
+  id
+  classifier_id
+  code
+  name
+  unit
+  value_type
+  is_required
+}
+entity "parameter_reading" as parameter_reading {
+  id
+  instance_id
+  parameter_def_id
+  value_num
+  value_text
+  value_bool
+  measured_at
+  source
+  in_tolerance
+  violation_reason
+}
+entity "pgmigrations" as pgmigrations {
+  id
+  name
+  run_on
+}
+entity "plan_work" as plan_work {
+  id
+  plan_id
+  work_type_id
+  template_id
+  seq
+  due_date
+  due_interval_days
+  required_resources
+  status
+  deviation_reason
+  created_outside_template
+}
+entity "resource_consumption" as resource_consumption {
+  id
+  work_execution_id
+  resource_type_id
+  quantity
+}
+entity "resource_type" as resource_type {
+  id
+  code
+  name
+  unit
+}
+entity "role" as role {
+  id
+  code
+  name
+  is_active
+}
+entity "role_assignment" as role_assignment {
+  id
+  role_id
+  user_id
+  scope_kind
+  scope_id
+  valid_from
+  valid_to
+}
+entity "role_constraint" as role_constraint {
+  id
+  role_id
+  scope_kind
+  scope_id
+  expression
+}
+entity "template_work" as template_work {
+  id
+  template_id
+  work_type_id
+  seq
+  interval_days
+  duration_hours
+  note
+}
+entity "template_work_resource" as template_work_resource {
+  id
+  template_work_id
+  resource_type_id
+  quantity
+}
+entity "tor_classifier" as tor_classifier {
+  id
+  parent_id
+  code
+  name
+  kind
+  path
+  is_active
+}
+entity "work_execution" as work_execution {
+  id
+  plan_work_id
+  executed_at
+  performed_by
+  note
+}
+entity "work_type" as work_type {
+  id
+  parent_id
+  code
+  name
+  is_active
+}
+app_user ||--o{ audit_log
+tor_classifier ||--o{ equipment_instance
+fault_type ||--o{ fault_record
+equipment_instance ||--o{ fault_record
+work_type ||--o{ fault_record
+equipment_instance ||--o{ maintenance_plan
+app_user ||--o{ maintenance_plan
+tor_classifier ||--o{ maintenance_template
+org_variant ||--o{ org_variant_role
+role ||--o{ org_variant_role
+parameter_def ||--o{ parameter_constraint
+tor_classifier ||--o{ parameter_def
+equipment_instance ||--o{ parameter_reading
+parameter_def ||--o{ parameter_reading
+maintenance_plan ||--o{ plan_work
+maintenance_template ||--o{ plan_work
+work_type ||--o{ plan_work
+resource_type ||--o{ resource_consumption
+work_execution ||--o{ resource_consumption
+role ||--o{ role_assignment
+app_user ||--o{ role_assignment
+role ||--o{ role_constraint
+maintenance_template ||--o{ template_work
+work_type ||--o{ template_work
+resource_type ||--o{ template_work_resource
+template_work ||--o{ template_work_resource
+tor_classifier ||--o{ tor_classifier
+app_user ||--o{ work_execution
+plan_work ||--o{ work_execution
+work_type ||--o{ work_type
+@enduml

@@ -1,0 +1,40 @@
+@startuml templates
+' Варианты использования: Виды работ и шаблоны. Исполнители проверяются на сервере.
+
+left to right direction
+actor "Администратор" as a0
+actor "Методист" as a1
+usecase "GET templates/[id]" as u0
+usecase "PATCH templates/[id]" as u1
+usecase "POST templates/[id]/works/[workId]/resources" as u2
+usecase "GET templates/[id]/works" as u3
+usecase "POST templates/[id]/works" as u4
+usecase "GET templates" as u5
+usecase "POST templates" as u6
+usecase "PATCH work-types/[id]" as u7
+usecase "DELETE work-types/[id]" as u8
+usecase "GET work-types" as u9
+usecase "POST work-types" as u10
+a0 -- u0
+a1 -- u0
+a0 -- u1
+a1 -- u1
+a0 -- u2
+a1 -- u2
+a0 -- u3
+a1 -- u3
+a0 -- u4
+a1 -- u4
+a0 -- u5
+a1 -- u5
+a0 -- u6
+a1 -- u6
+a0 -- u7
+a1 -- u7
+a0 -- u8
+a1 -- u8
+a0 -- u9
+a1 -- u9
+a0 -- u10
+a1 -- u10
+@enduml

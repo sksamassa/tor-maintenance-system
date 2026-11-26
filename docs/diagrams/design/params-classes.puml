@@ -1,0 +1,52 @@
+@startuml params-classes
+' Модель классов этапа проектирования: Параметры и контроль.
+
+class parameter_def {
+  id
+  classifier_id
+  code
+  name
+  unit
+  value_type
+  is_required
+  --
+  + listParameters()
+  + listRecentReadings()
+}
+class parameter_constraint {
+  id
+  parameter_def_id
+  kind
+  min_value
+  max_value
+  enum_values
+  tolerance
+  effective_from
+}
+class parameter_reading {
+  id
+  instance_id
+  parameter_def_id
+  value_num
+  value_text
+  value_bool
+  measured_at
+  source
+  in_tolerance
+  violation_reason
+}
+class fault_type {
+  id
+  code
+  name
+  is_active
+}
+class fault_record {
+  id
+  instance_id
+  fault_type_id
+  work_type_id
+  detected_at
+  note
+}
+@enduml

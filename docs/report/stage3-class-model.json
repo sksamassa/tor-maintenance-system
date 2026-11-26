@@ -196,7 +196,15 @@
       ],
       "operations": [
         "listParameters()",
-        "listRecentReadings()"
+        "listRecentReadings()",
+        "listDefinitions()",
+        "createDefinition()",
+        "listInstanceReadings()",
+        "createReading()",
+        "listFaultTypeOptions()",
+        "createFaultType()",
+        "listInstanceFaults()",
+        "createFault()"
       ]
     },
     {

@@ -1,0 +1,31 @@
+@startuml objects-classes
+' Модель классов этапа проектирования: Объекты ТОР.
+
+class tor_classifier {
+  id
+  parent_id
+  code
+  name
+  kind
+  path
+  is_active
+  --
+  + createClassifierAction()
+  + createClassifier()
+  + listClassifierChildren()
+  + listClassifierSubtree()
+  + listEquipmentModels()
+  + listInstances()
+  + updateClassifier()
+}
+class equipment_instance {
+  id
+  classifier_id
+  identification_type
+  serial_number
+  batch_ref
+  status
+  commissioned_at
+  retired_at
+}
+@enduml

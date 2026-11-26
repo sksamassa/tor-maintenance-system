@@ -1,0 +1,71 @@
+@startuml normative-classes
+' Модель классов этапа проектирования: Нормативные данные.
+
+class work_type {
+  id
+  parent_id
+  code
+  name
+  is_active
+  --
+  + appendWorkAction()
+  + addResourceAction()
+  + createWorkType()
+  + listWorkTypes()
+  + deleteWorkType()
+  + deactivateWorkType()
+  + createTemplate()
+  + getTemplate()
+  + listTemplatesByModel()
+  + listTemplateWorks()
+  + updateTemplate()
+  + appendTemplateWork()
+  + addTemplateWorkResource()
+  + listTemplateResources()
+  + listResourceTypes()
+  + listTemplateWorkOptions()
+}
+class maintenance_template {
+  id
+  target_kind
+  classifier_id
+  component_ref
+  name
+  version
+  status
+  valid_from
+  valid_to
+}
+class template_work {
+  id
+  template_id
+  work_type_id
+  seq
+  interval_days
+  duration_hours
+  note
+}
+class template_work_resource {
+  id
+  template_work_id
+  resource_type_id
+  quantity
+}
+class resource_type {
+  id
+  code
+  name
+  unit
+}
+class normative_rule {
+  id
+  scope_kind
+  scope_id
+  rule_kind
+  expression
+  period_days
+  valid_from
+  valid_to
+  version
+}
+@enduml

@@ -1,0 +1,20 @@
+@startuml configure-model
+' Варианты использования: Организация ТОР. Исполнители проверяются на сервере.
+
+left to right direction
+actor "Администратор" as a0
+actor "Методист" as a1
+actor "любой аутентифицированный пользователь" as a2
+usecase "GET role-assignments" as u0
+usecase "POST role-assignments" as u1
+usecase "GET role-constraints" as u2
+usecase "POST role-constraints" as u3
+usecase "GET roles" as u4
+a0 -- u0
+a0 -- u1
+a0 -- u2
+a1 -- u2
+a0 -- u3
+a1 -- u3
+a2 -- u4
+@enduml

@@ -1,4 +1,12 @@
 import { getDb } from "@/db/client";
+import * as repo from "@/db/repositories/parameter.repository";
+import type {
+  CreateFaultInput,
+  CreateFaultTypeInput,
+  CreateParameterDefInput,
+  CreateReadingInput,
+} from "@/domain/params/schemas";
+import { ValidationError } from "@/shared/errors";
 
 /**
  * Parameter control (bounded context `params`).
@@ -87,4 +95,97 @@ export async function listRecentReadings(limit = 20) {
     .orderBy("parameter_reading.measured_at", "desc")
     .limit(limit)
     .execute();
+}
+/** Parameter definitions, for the reference screen and the API. */
+export async function listDefinitions() {
+  return repo.listParameterDefs(getDb());
+}
+
+/** Declare a new parameter of a classifier. */
+export async function createDefinition(input: CreateParameterDefInput) {
+  return repo.insertParameterDef(getDb(), input);
+}
+
+/** Readings of one instance, newest first, with the database's tolerance verdict. */
+export async function listInstanceReadings(instanceId: number) {
+  return repo.listReadings(getDb(), instanceId);
+}
+
+/**
+ * Record a measurement.
+ *
+ * The verdict is not decided here: the trigger stores `in_tolerance` and the reason, and
+ * this function returns them. A value outside an enumeration is refused by the database,
+ * which arrives as a validation error rather than a crash.
+ */
+export async function createReading(input: CreateReadingInput) {
+  try {
+    return await repo.insertReading(getDb(), {
+      instanceId: input.instanceId,
+      parameterDefId: input.parameterDefId,
+      valueNum: input.valueNum,
+      valueText: input.valueText,
+      valueBool: input.valueBool,
+      measuredAt: input.measuredAt ?? new Date().toISOString(),
+      source: input.source,
+    });
+  } catch (error) {
+    throw mapParamsError(error);
+  }
+}
+
+/** Fault types available for recording. */
+export async function listFaultTypeOptions() {
+  return repo.listFaultTypes(getDb());
+}
+
+/** Declare a fault type. */
+export async function createFaultType(input: CreateFaultTypeInput) {
+  try {
+    return await repo.insertFaultType(getDb(), input);
+  } catch (error) {
+    throw mapParamsError(error);
+  }
+}
+
+/** Faults recorded for one instance. */
+export async function listInstanceFaults(instanceId: number) {
+  return repo.listFaults(getDb(), instanceId);
+}
+
+/** Record an observed fault. */
+export async function createFault(input: CreateFaultInput) {
+  try {
+    return await repo.insertFault(getDb(), {
+      instanceId: input.instanceId,
+      faultTypeId: input.faultTypeId,
+      detectedAt: input.detectedAt ?? new Date().toISOString(),
+      note: input.note,
+      workTypeId: input.workTypeId,
+    });
+  } catch (error) {
+    throw mapParamsError(error);
+  }
+}
+
+/**
+ * Map a database refusal to something a client can act on.
+ *
+ * The trigger raises with the parameter and the violated rule, which is exactly what the
+ * caller needs, so the message is passed through when it is ours.
+ */
+function mapParamsError(error: unknown): Error {
+  if (!(error instanceof Error)) {
+    return new ValidationError("Операция отклонена базой данных");
+  }
+  if (/допустим|нарушает|ограничен/u.test(error.message)) {
+    return new ValidationError(error.message);
+  }
+  if (/uq_parameter_def_code/u.test(error.message)) {
+    return new ValidationError("Параметр с таким кодом уже задан для этого класса");
+  }
+  if (/uq_fault_type_code/u.test(error.message)) {
+    return new ValidationError("Вид неисправности с таким кодом уже существует");
+  }
+  return error;
 }
