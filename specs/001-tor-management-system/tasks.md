@@ -143,7 +143,7 @@ and verify order and resources persist; attempt to delete a referenced work type
   `app/api/v1/templates/[id]/works/[workId]/resources/route.ts`
 - [X] T038 [P] [US1] Build the classifier screen `app/(app)/classifiers/page.tsx` with a tree view and
   create/edit dialogs using shadcn forms and the Zod schemas
-- [ ] T039 [P] [US1] Build the template authoring screen `app/(app)/templates/[id]/page.tsx` with ordered
+- [X] T039 [P] [US1] Build the template authoring screen `app/(app)/templates/[id]/page.tsx` with ordered
   work rows, resource entry, and drag-free explicit sequencing
 - [X] T040 [US1] Seed the worked example normative base in `db/seeds/normative.ts`: compressor model
   `Компрессор винтовой КВ-50`, works, `ТО-1 компрессора` (5 works), component templates, and resource types
@@ -192,7 +192,7 @@ actual resources, then change a normative rule and verify the issued plan is unc
   `app/api/v1/plans/[id]/works/[workId]/execution/route.ts` for execution recording
 - [ ] T052 [P] [US2] Build the plan screen `app/(app)/plans/[id]/page.tsx` showing planned versus actual
   with status badges distinguishing `Внеплановый`, `Отложено`, `Отменено`, `Выполнено`
-- [ ] T053 [P] [US2] Build the plan generation dialog `app/(app)/plans/new/page.tsx` (instance + period,
+- [X] T053 [P] [US2] Build the plan generation dialog `app/(app)/plans/new/page.tsx` (instance + period,
   generate, then issue)
 - [X] T054 [US2] Seed worked examples in `db/seeds/planning.ts`: instance `НЦ-100 № 0007`, a plan fragment
   for 2027-01-01 – 2027-03-31, and work-accounting records (DR-008)

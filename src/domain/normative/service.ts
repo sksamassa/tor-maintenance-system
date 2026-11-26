@@ -244,3 +244,45 @@ export async function addTemplateWorkResource(
 export async function listTemplateResources(templateId: number) {
   return templateRepo.listResources(getDb(), templateId);
 }
+
+export interface ResourceTypeOption {
+  id: number;
+  name: string;
+  unit: string;
+}
+
+/** Resource kinds a template work can require. */
+export async function listResourceTypes(): Promise<ResourceTypeOption[]> {
+  return getDb()
+    .selectFrom("resource_type")
+    .select(["id", "name", "unit"])
+    .orderBy("name", "asc")
+    .execute();
+}
+
+export interface TemplateWorkOption {
+  id: number;
+  label: string;
+}
+
+/** Every template work, labelled for a resource-entry picker. */
+export async function listTemplateWorkOptions(): Promise<TemplateWorkOption[]> {
+  const rows = await getDb()
+    .selectFrom("template_work")
+    .innerJoin("maintenance_template", "maintenance_template.id", "template_work.template_id")
+    .innerJoin("work_type", "work_type.id", "template_work.work_type_id")
+    .select([
+      "template_work.id",
+      "template_work.seq",
+      "maintenance_template.name as template_name",
+      "work_type.name as work_name",
+    ])
+    .orderBy("maintenance_template.name", "asc")
+    .orderBy("template_work.seq", "asc")
+    .execute();
+
+  return rows.map((row) => ({
+    id: row.id,
+    label: `${row.template_name} · ${row.seq}. ${row.work_name}`,
+  }));
+}

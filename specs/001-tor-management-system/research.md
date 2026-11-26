@@ -56,7 +56,12 @@ truth for the HTTP contract, and generating it from the validators makes that li
 drift risk between spec and validators. ts-rest — good typing but weaker OpenAPI output control and a less
 common ecosystem for shadcn-heavy UIs.
 
-## D4 — Authentication and authorization: Auth.js credentials + Argon2id + deny-by-default guard
+## D4 — Authentication and authorization: signed cookie + Argon2id + deny-by-default guard
+
+> **Revised during implementation.** Auth.js v5 was the original choice and was
+> replaced; see `docs/adr/0001-replace-authjs-with-signed-cookie-session.md`. The
+> decision below is kept for context, with the replacement noted at the end of this
+> section.
 
 **Decision**: Auth.js v5 with a credentials provider, Argon2id password hashing, sessions in a signed cookie,
 role claims in the session, and a single `requireRole(...roles)` guard used by every route handler and
@@ -149,3 +154,23 @@ leaves a coherent, demonstrable subset instead of five half-built areas.
 
 **Alternatives considered**: Core vertical slice only — still available if the team runs short; the plan's
 priority ordering makes that a stopping point rather than a redesign.
+
+## D4a — Revision: signed-cookie session replaces Auth.js
+
+**Decision**: A session is an HMAC-SHA256-signed cookie (`tor_session`) containing the
+user id, display name, roles and an expiry, verified in constant time against
+`AUTH_SECRET`, with HttpOnly/SameSite=Lax/Secure attributes. Credential checking lives
+in a framework-free `authenticate()` shared by the login action and the diagnostic
+endpoint.
+
+**Rationale**: Auth.js v5 beta rejected valid credentials in this environment while
+every underlying step — database lookup, active flag, Argon2id verification, role
+resolution — succeeded when executed in the same server runtime. The remaining
+variable was library wiring that could not be inspected. A ~110-line session layer is
+auditable in full, keeps Argon2id and fail-closed authorization, and removes the
+untestable component.
+
+**Alternatives considered**: continued debugging of Auth.js (rejected: no
+reproduction path); Auth.js with `signIn()` bypassed (rejected: keeps the dependency
+without the benefit); an off-the-shelf session library (rejected: unnecessary for a
+four-field payload).

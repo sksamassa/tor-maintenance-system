@@ -96,6 +96,34 @@ export async function listEquipmentModels(): Promise<ClassifierRow[]> {
     .execute();
 }
 
+export interface InstanceSummary {
+  id: number;
+  serial_number: string | null;
+  batch_ref: string | null;
+  identification_type: string;
+  status: string;
+  model_name: string;
+}
+
+/** Instances with their model name, for planning and history screens. */
+export async function listInstances(): Promise<InstanceSummary[]> {
+  const rows = await getDb()
+    .selectFrom("equipment_instance")
+    .innerJoin("tor_classifier", "tor_classifier.id", "equipment_instance.classifier_id")
+    .select([
+      "equipment_instance.id",
+      "equipment_instance.serial_number",
+      "equipment_instance.batch_ref",
+      "equipment_instance.identification_type",
+      "equipment_instance.status",
+      "tor_classifier.name as model_name",
+    ])
+    .orderBy("equipment_instance.id", "asc")
+    .execute();
+
+  return rows as unknown as InstanceSummary[];
+}
+
 export interface UpdateClassifierCommand {
   actorId: number;
   id: number;
