@@ -51,6 +51,10 @@ foreach ($name in $scripts) {
 Write-Output "   $passed passed, $failed failed"
 if ($failed -gt 0) { $failures++ }
 
+Section "openapi static copy (scripts/emit-openapi.mjs --check)"
+& $node scripts/emit-openapi.mjs --check
+if ($LASTEXITCODE -ne 0) { $failures++; Write-Output "   FAILED" } else { Write-Output "   ok" }
+
 Section "form fields (scripts/verify-form-fields.mjs)"
 & $node scripts/verify-form-fields.mjs
 if ($LASTEXITCODE -ne 0) { $failures++; Write-Output "   FAILED" } else { Write-Output "   ok" }

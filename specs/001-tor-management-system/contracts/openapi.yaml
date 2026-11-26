@@ -1,4 +1,14 @@
-openapi: 3.1.0
+# ВНИМАНИЕ: это контракт этапа проектирования, а НЕ действующее описание интерфейса.
+#
+# Файл написан вручную при планировании и с тех пор не обновлялся. Он описывает 35 путей,
+# из которых 12 не были реализованы (в том числе /rules, /audit-log, /instances,
+# /auth/login, /auth/logout), и не содержит трёх реализованных (/health, /faults,
+# /parameter-constraints).
+#
+# Действующее описание формируется из схем Zod во время работы приложения и доступно по
+# адресу GET /api/openapi.json. Его статическая копия, синхронизируемая с кодом,
+# находится в openapi.runtime.json и проверяется в quality-gate.
+#openapi: 3.1.0
 jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
   title: ТОиР Management System API
