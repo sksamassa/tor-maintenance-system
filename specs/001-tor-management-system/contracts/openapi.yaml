@@ -1,0 +1,4844 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: ТОиР Management System API
+  version: 1.0.0
+  summary: HTTP contract for maintenance and repair (ТОиР) management.
+  description: |
+    Single source of truth for the HTTP API of the ТОиР management system. Request bodies and
+    query parameters are validated with Zod schemas derived from this document; responses are
+    contract-tested against the schemas declared here.
+
+    ## Conventions
+
+    - Every resource lives under `/api/v1`. All endpoints are JSON over HTTPS.
+    - Authentication is session based. `POST /api/v1/auth/login` issues the `tor_session`
+      HttpOnly cookie described by the `sessionCookie` security scheme; every other operation
+      requires it.
+    - Every non-2xx response uses the envelope `Error`. `400` means malformed syntax, an invalid
+      query value, or a malformed UUID; `422` means a well-formed request that is semantically
+      invalid or violates a declared constraint.
+    - List endpoints accept `limit` and `cursor` and return `{ "items": [...], "nextCursor": ... }`.
+      `nextCursor` is `null` on the last page. The camelCase spelling of `nextCursor` is a deliberate
+      exception to the snake_case rule, matching the pagination envelope required by the project.
+    - JSON property names are snake_case and match PostgreSQL column names. Date-time values are
+      RFC 3339 UTC timestamps; date-only values use `YYYY-MM-DD`.
+    - Authorization is deny-by-default. Operations declare the roles allowed by `x-required-roles`
+      (`admin`, `methodologist`, `engineer`, `planner`, `executor`); an authenticated caller
+      without one of those roles receives `403`.
+    - Mutations of normative data (classifiers, work types, templates, rules, parameters and
+      constraints, organization configuration) write an audit record in the same transaction.
+      Audit records are exposed read-only through `/api/v1/audit-log` to administrators only.
+    - Identifiers are server-generated UUIDs. `created_at` and `updated_at` are server-managed.
+
+    ## Pagination
+
+    Ordering is deterministic for each collection (documented per operation). `cursor` is an opaque
+    value returned as `nextCursor`; clients must not parse it. `limit` defaults to 50 and is capped
+    at 200. A changed filter invalidates the cursor and yields `400`.
+
+    ## Error codes
+
+    The machine-readable `error.code` is one of `bad_request`, `validation_error`, `unauthorized`,
+    `forbidden`, `not_found`, `conflict`, `referenced_entity`, `already_issued`,
+    `constraint_violation`, `unprocessable_entity`, or `internal_error`.
+  contact:
+    name: ТОиР project team
+  license:
+    name: Internal educational project
+servers:
+  - url: http://localhost:3000
+    description: Local Next.js development server.
+  - url: https://tor.example.ru
+    description: Reference deployment; replace with the real host.
+security:
+  - sessionCookie: []
+tags:
+  - name: Classifiers
+    description: Single open hierarchy of ТОР objects (classes, groups, models and articles).
+  - name: Equipment
+    description: Equipment instances, their identity model and lifecycle state.
+  - name: Work Types
+    description: Open classifier of ТОиР work types.
+  - name: Maintenance Templates
+    description: Route technologies — ordered works and required resources attached to a model or component.
+  - name: Normative Rules
+    description: Periodicity, condition and parameter-trigger rules that decide work applicability.
+  - name: Parameters
+    description: Monitored parameter definitions and their declared value constraints.
+  - name: Readings
+    description: Measured parameter values recorded against an equipment instance.
+  - name: Faults
+    description: Fault classification and faults linked to equipment instances.
+  - name: Plans
+    description: Maintenance plans for an instance and a period, including issue and closure.
+  - name: Plan Works
+    description: Planned work items, deviations, execution and actual resource consumption.
+  - name: Organization
+    description: Configurable roles, role constraints, role assignments and organization variants.
+  - name: Audit
+    description: Read-only audit trail of changes to normative and configuration data.
+  - name: Authentication
+    description: Session lifecycle for account-based sign-in.
+
+paths:
+  /api/v1/classifiers:
+    get:
+      tags: [Classifiers]
+      operationId: listClassifiers
+      summary: List ТОР classifier entries
+      description: >-
+        Returns a cursor-paginated page of classifier entries, optionally filtered by direct parent,
+        kind, active flag or a case-insensitive search over code and name. Entries are ordered by
+        materialized `path`, then `code`, which keeps a page a stable slice of the hierarchy.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist, engineer, planner, executor]
+      parameters:
+        - name: parent_id
+          in: query
+          required: false
+          description: Return only direct children of this classifier entry. Omit to return roots and all other matching entries.
+          schema:
+            type: string
+            format: uuid
+        - name: kind
+          in: query
+          required: false
+          description: Restrict the page to one node kind.
+          schema:
+            $ref: '#/components/schemas/ClassifierKind'
+        - name: is_active
+          in: query
+          required: false
+          description: When supplied, returns only active (`true`) or only deactivated (`false`) entries.
+          schema:
+            type: boolean
+        - name: q
+          in: query
+          required: false
+          description: Case-insensitive substring search over `code` and `name`.
+          schema:
+            type: string
+            maxLength: 200
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of classifier entries.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClassifierPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Classifiers]
+      operationId: createClassifier
+      summary: Create a classifier entry
+      description: >-
+        Creates one node of the open ТОР hierarchy. `code` must be unique among siblings; a conflict
+        returns `409`. The materialized `path` is computed by the server. Creating normative data is
+        audited in the same transaction.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist]
+      requestBody:
+        required: true
+        description: Classifier node to create.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClassifierCreate'
+      responses:
+        '201':
+          description: Classifier entry created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Classifier'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/classifiers/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ClassifierId'
+    get:
+      tags: [Classifiers]
+      operationId: getClassifier
+      summary: Get a classifier entry
+      description: >-
+        Returns one classifier entry, including its server-computed materialized `path` and active
+        flag. A missing or inaccessible entry returns `404`.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist, engineer, planner, executor]
+      responses:
+        '200':
+          description: The requested classifier entry.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Classifier'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Classifiers]
+      operationId: updateClassifier
+      summary: Update a classifier entry
+      description: >-
+        Applies a partial update. Moving a node by changing `parent_id` recomputes the paths of the
+        node and all descendants in one transaction; a move that would create a cycle returns `422`.
+        Duplicate `code` among the new siblings returns `409`. The change is audited.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist]
+      requestBody:
+        required: true
+        description: Fields to change; at least one must be present.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClassifierUpdate'
+      responses:
+        '200':
+          description: Updated classifier entry.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Classifier'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/classifiers/{id}/children:
+    parameters:
+      - $ref: '#/components/parameters/ClassifierId'
+    get:
+      tags: [Classifiers]
+      operationId: listClassifierChildren
+      summary: List direct children of a classifier entry
+      description: >-
+        Returns the direct children of one classifier entry as a cursor-paginated page, ordered by
+        `code`. Descendants are not included; traverse recursively or query `/classifiers?parent_id=`.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist, engineer, planner, executor]
+      parameters:
+        - name: is_active
+          in: query
+          required: false
+          description: When supplied, returns only active or only deactivated children.
+          schema:
+            type: boolean
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of direct children.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClassifierPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/instances:
+    get:
+      tags: [Equipment]
+      operationId: listInstances
+      summary: List equipment instances
+      description: >-
+        Returns a cursor-paginated page of equipment instances, optionally filtered by classifier,
+        status or identification type, or searched by serial number or batch reference. Ordered by
+        `created_at`, then `id`.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist, engineer, planner, executor]
+      parameters:
+        - name: classifier_id
+          in: query
+          required: false
+          description: Return instances belonging to this classifier entry (typically a model or article).
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          required: false
+          description: Return only instances in the given lifecycle state.
+          schema:
+            $ref: '#/components/schemas/InstanceStatus'
+        - name: identification_type
+          in: query
+          required: false
+          description: Return only instances with the given identity model.
+          schema:
+            $ref: '#/components/schemas/IdentificationType'
+        - name: q
+          in: query
+          required: false
+          description: Case-insensitive substring search over `serial_number` and `batch_ref`.
+          schema:
+            type: string
+            maxLength: 200
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of equipment instances.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EquipmentInstancePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Equipment]
+      operationId: createInstance
+      summary: Create an equipment instance
+      description: >-
+        Registers a physical unit against a model or article. `identified` instances require a unique
+        `serial_number`; `batch_member` and `batch_lot` instances require `batch_ref` instead. Violating
+        that rule returns `422`; reusing a serial number returns `409`.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist, engineer]
+      requestBody:
+        required: true
+        description: Instance to register.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EquipmentInstanceCreate'
+      responses:
+        '201':
+          description: Equipment instance registered.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EquipmentInstance'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/instances/{id}:
+    parameters:
+      - $ref: '#/components/parameters/InstanceId'
+    get:
+      tags: [Equipment]
+      operationId: getInstance
+      summary: Get an equipment instance
+      description: >-
+        Returns one equipment instance with its classifier link, identity model and lifecycle state.
+        Maintenance history is available through the readings, faults and plans sub-resources.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist, engineer, planner, executor]
+      responses:
+        '200':
+          description: The requested equipment instance.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EquipmentInstance'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Equipment]
+      operationId: updateInstance
+      summary: Update an equipment instance
+      description: >-
+        Applies a partial update. Retiring an instance (`status=retired`) does not delete its plans,
+        readings or faults; this preserves maintenance history. Changing the identity model must keep
+        the serial/batch rule satisfied or returns `422`.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist, engineer]
+      requestBody:
+        required: true
+        description: Fields to change; at least one must be present.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EquipmentInstanceUpdate'
+      responses:
+        '200':
+          description: Updated equipment instance.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EquipmentInstance'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/work-types:
+    get:
+      tags: [Work Types]
+      operationId: listWorkTypes
+      summary: List ТОиР work types
+      description: >-
+        Returns a cursor-paginated page of the open work-type classifier, optionally filtered by
+        parent or active flag and ordered by `code`. The classifier is extensible at run time.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist, engineer, planner, executor]
+      parameters:
+        - name: parent_id
+          in: query
+          required: false
+          description: Return only direct children of this work type.
+          schema:
+            type: string
+            format: uuid
+        - name: is_active
+          in: query
+          required: false
+          description: When supplied, returns only active or only deactivated work types.
+          schema:
+            type: boolean
+        - name: q
+          in: query
+          required: false
+          description: Case-insensitive substring search over `code` and `name`.
+          schema:
+            type: string
+            maxLength: 200
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of work types.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkTypePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Work Types]
+      operationId: createWorkType
+      summary: Create a work type
+      description: >-
+        Adds an entry to the open work-type classifier. `code` must be unique; a duplicate returns
+        `409`. Creating normative data is audited in the same transaction.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist]
+      requestBody:
+        required: true
+        description: Work type to create.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkTypeCreate'
+      responses:
+        '201':
+          description: Work type created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkType'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/work-types/{id}:
+    parameters:
+      - $ref: '#/components/parameters/WorkTypeId'
+    get:
+      tags: [Work Types]
+      operationId: getWorkType
+      summary: Get a work type
+      description: Returns one work-type classifier entry, including its parent and active flag.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist, engineer, planner, executor]
+      responses:
+        '200':
+          description: The requested work type.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkType'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Work Types]
+      operationId: updateWorkType
+      summary: Update a work type
+      description: >-
+        Applies a partial update to a work type. Deactivation (`is_active=false`) is the supported
+        replacement for deletion when the work type is referenced by templates, rules or recorded
+        history. Duplicate `code` returns `409`.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist]
+      requestBody:
+        required: true
+        description: Fields to change; at least one must be present.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkTypeUpdate'
+      responses:
+        '200':
+          description: Updated work type.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkType'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    delete:
+      tags: [Work Types]
+      operationId: deleteWorkType
+      summary: Delete a work type
+      description: >-
+        Hard-deletes a work type only when nothing references it. If template works, normative rules,
+        faults or plan works reference it, the request fails with `409` and the response details name
+        the referencing collections and the reference count. Use `PATCH` with `is_active=false` to
+        retire a referenced work type without breaking history.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist]
+      responses:
+        '204':
+          description: Work type deleted.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: >-
+            The work type is referenced and cannot be deleted. `error.code` is `referenced_entity` and
+            `error.details` names the referencing collections and the reference count.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                referencedByTemplateWorks:
+                  summary: Work type used by a maintenance template
+                  value:
+                    error:
+                      code: referenced_entity
+                      message: Work type is referenced by 3 template works and cannot be deleted.
+                      details:
+                        work_type_id: 7d4e8f42-1c6a-4c2f-9f3e-2b7a5c1d9e10
+                        reference_count: 3
+                        referenced_by: [template_works, normative_rules]
+
+  /api/v1/templates:
+    get:
+      tags: [Maintenance Templates]
+      operationId: listTemplates
+      summary: List maintenance templates
+      description: >-
+        Returns a cursor-paginated page of maintenance templates with their ordered works and
+        required resources, optionally filtered by classifier, target kind, status or validity date.
+        Ordered by `name`, then `version` descending.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist, engineer, planner, executor]
+      parameters:
+        - name: classifier_id
+          in: query
+          required: false
+          description: Return templates attached to this classifier entry (model) or to a component of it.
+          schema:
+            type: string
+            format: uuid
+        - name: target_kind
+          in: query
+          required: false
+          description: Return only model-scoped or only component-scoped templates.
+          schema:
+            $ref: '#/components/schemas/TemplateTargetKind'
+        - name: status
+          in: query
+          required: false
+          description: Return only templates in the given lifecycle state.
+          schema:
+            $ref: '#/components/schemas/TemplateStatus'
+        - name: valid_on
+          in: query
+          required: false
+          description: Return only templates whose validity interval contains this date.
+          schema:
+            type: string
+            format: date
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of maintenance templates.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceTemplatePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Maintenance Templates]
+      operationId: createTemplate
+      summary: Create a maintenance template
+      description: >-
+        Creates the header of a route technology. Works are appended separately through
+        `POST /templates/{id}/works`, preserving sequence. The pair (`target_kind`, `classifier_id`,
+        `component_ref`, `name`, `version`) must be unique; a duplicate returns `409`. New templates
+        start in `draft` unless `status` is supplied.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist]
+      requestBody:
+        required: true
+        description: Template header to create.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaintenanceTemplateCreate'
+      responses:
+        '201':
+          description: Maintenance template created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceTemplate'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/templates/{id}:
+    parameters:
+      - $ref: '#/components/parameters/TemplateId'
+    get:
+      tags: [Maintenance Templates]
+      operationId: getTemplate
+      summary: Get a maintenance template
+      description: >-
+        Returns one template with its ordered works and each work's required resources. Ordering is
+        by `sequence` ascending; the template scope is distinguishable through `target_kind` and
+        `component_ref`.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist, engineer, planner, executor]
+      responses:
+        '200':
+          description: The requested maintenance template.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceTemplate'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Maintenance Templates]
+      operationId: updateTemplate
+      summary: Update a maintenance template
+      description: >-
+        Applies a partial update to a template header. The scope (`target_kind`, `classifier_id`,
+        `component_ref`) is immutable; create a new template instead. Changing `version` of a template
+        already referenced by an issued plan does not alter that plan, because the plan keeps its
+        normative snapshot. A stale `version` update returns `409`.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist]
+      requestBody:
+        required: true
+        description: Fields to change; at least one must be present.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaintenanceTemplateUpdate'
+      responses:
+        '200':
+          description: Updated maintenance template.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceTemplate'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    delete:
+      tags: [Maintenance Templates]
+      operationId: deleteTemplate
+      summary: Delete a maintenance template
+      description: >-
+        Deletes a template only while no issued plan references it. If an issued plan captured this
+        template in its normative snapshot, the request fails with `409` and the details list the
+        blocking plan ids; retire the template with `status=retired` instead.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist]
+      responses:
+        '204':
+          description: Maintenance template deleted.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: >-
+            The template is referenced by at least one issued plan. `error.code` is
+            `referenced_entity` and `error.details.plan_ids` lists the blocking plans.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                referencedByIssuedPlan:
+                  summary: Template frozen into an issued plan
+                  value:
+                    error:
+                      code: referenced_entity
+                      message: Template is referenced by 2 issued plans and cannot be deleted.
+                      details:
+                        template_id: 0f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+                        reference_count: 2
+                        plan_ids: [aa11bb22-cc33-4d44-8e55-ff66aa77bb88, bb22cc33-dd44-4e55-9f66-aa77bb88cc99]
+
+  /api/v1/templates/{id}/works:
+    parameters:
+      - $ref: '#/components/parameters/TemplateId'
+    get:
+      tags: [Maintenance Templates]
+      operationId: listTemplateWorks
+      summary: List works of a maintenance template
+      description: >-
+        Returns the ordered works of one template as a cursor-paginated page, each with its required
+        resources. Ordered by `sequence` ascending; a page preserves that order.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist, engineer, planner, executor]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of template works.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemplateWorkPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [Maintenance Templates]
+      operationId: appendTemplateWork
+      summary: Append an ordered work to a template
+      description: >-
+        Appends a work type to the template's ordered sequence. When `sequence` is omitted the work is
+        appended after the current last work; supplying an occupied sequence returns `409`, preserving
+        a dense deterministic order. The work type must exist and be active (`404`/`422`). Audited.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist]
+      requestBody:
+        required: true
+        description: Work to append and its optional explicit sequence number.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TemplateWorkCreate'
+      responses:
+        '201':
+          description: Template work appended.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemplateWork'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/templates/{id}/works/{workId}/resources:
+    parameters:
+      - $ref: '#/components/parameters/TemplateId'
+      - $ref: '#/components/parameters/TemplateWorkId'
+    post:
+      tags: [Maintenance Templates]
+      operationId: addTemplateWorkResource
+      summary: Add a required resource to a template work
+      description: >-
+        Declares one resource requirement (resource type, quantity and unit) for a template work.
+        The resource type must exist in the seeded resource-type reference table (`404` otherwise);
+        the same resource type may be declared only once per work, so a duplicate returns `409`.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist]
+      requestBody:
+        required: true
+        description: Resource requirement to add.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResourceRequirementCreate'
+      responses:
+        '201':
+          description: Resource requirement added.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceRequirement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/rules:
+    get:
+      tags: [Normative Rules]
+      operationId: listRules
+      summary: List normative rules
+      description: >-
+        Returns a cursor-paginated page of normative rules, optionally filtered by scope, kind or the
+        date on which they must be in force. Ordered by `scope_kind`, `scope_id`, `rule_kind`, then
+        `version` descending. Rules are immutable versions; there is no delete operation.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist, engineer, planner, executor]
+      parameters:
+        - name: scope_kind
+          in: query
+          required: false
+          description: Restrict rules to template scope or model scope.
+          schema:
+            $ref: '#/components/schemas/RuleScopeKind'
+        - name: scope_id
+          in: query
+          required: false
+          description: Restrict rules to one template id or one classifier id, depending on `scope_kind`.
+          schema:
+            type: string
+            format: uuid
+        - name: rule_kind
+          in: query
+          required: false
+          description: Restrict rules to periodicity, condition or parameter-trigger rules.
+          schema:
+            $ref: '#/components/schemas/RuleKind'
+        - name: active_on
+          in: query
+          required: false
+          description: Return only rules whose validity interval contains this date.
+          schema:
+            type: string
+            format: date
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of normative rules.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NormativeRulePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Normative Rules]
+      operationId: createRule
+      summary: Create a normative rule
+      description: >-
+        Creates a new rule version. `scope_id` identifies a template when `scope_kind=template` or a
+        classifier entry when `scope_kind=model`. A periodicity rule requires `period_days`; a
+        parameter-trigger rule references a parameter in its `expression`. Overlapping validity for the
+        same scope/kind/version returns `409`. Audited.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist]
+      requestBody:
+        required: true
+        description: Rule version to create.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NormativeRuleCreate'
+      responses:
+        '201':
+          description: Normative rule created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NormativeRule'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/rules/{id}:
+    parameters:
+      - $ref: '#/components/parameters/RuleId'
+    patch:
+      tags: [Normative Rules]
+      operationId: updateRule
+      summary: Update a normative rule
+      description: >-
+        Applies a partial update to an existing rule version. Scope fields are immutable: a scope
+        change requires a new rule. Changing `version` creates a superseding version while preserving
+        the row; issued plans keep their frozen snapshot. A stale `version` returns `409`. Audited.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist]
+      requestBody:
+        required: true
+        description: Fields to change; at least one must be present.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NormativeRuleUpdate'
+      responses:
+        '200':
+          description: Updated normative rule.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NormativeRule'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/parameters:
+    get:
+      tags: [Parameters]
+      operationId: listParameters
+      summary: List parameter definitions
+      description: >-
+        Returns a cursor-paginated page of monitored parameter definitions, optionally filtered by
+        owning classifier entry or value type. Ordered by `code`. The composition returned applies
+        only to the requested subclass and does not disturb other subclasses.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist, engineer, planner, executor]
+      parameters:
+        - name: classifier_id
+          in: query
+          required: false
+          description: Return only parameters declared for this classifier entry (subclass).
+          schema:
+            type: string
+            format: uuid
+        - name: value_type
+          in: query
+          required: false
+          description: Return only numeric, enum or boolean parameters.
+          schema:
+            $ref: '#/components/schemas/ParameterValueType'
+        - name: q
+          in: query
+          required: false
+          description: Case-insensitive substring search over `code` and `name`.
+          schema:
+            type: string
+            maxLength: 200
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of parameter definitions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParameterDefinitionPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Parameters]
+      operationId: createParameter
+      summary: Create a parameter definition
+      description: >-
+        Adds a monitored parameter to one ТОР subclass. `code` must be unique within `classifier_id`;
+        a duplicate returns `409`. `unit` is required for numeric parameters and may be an empty string
+        for boolean or enum parameters. Audited.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist, engineer]
+      requestBody:
+        required: true
+        description: Parameter definition to create.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParameterDefinitionCreate'
+      responses:
+        '201':
+          description: Parameter definition created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParameterDefinition'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/parameters/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ParameterId'
+    get:
+      tags: [Parameters]
+      operationId: getParameter
+      summary: Get a parameter definition
+      description: Returns one parameter definition with its unit, value type and required flag.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist, engineer, planner, executor]
+      responses:
+        '200':
+          description: The requested parameter definition.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParameterDefinition'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Parameters]
+      operationId: updateParameter
+      summary: Update a parameter definition
+      description: >-
+        Applies a partial update to a parameter definition. The owning classifier is immutable.
+        Changing `value_type` is rejected with `422` when readings already exist, because recorded
+        values would become uninterpretable. Duplicate `code` returns `409`. Audited.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist, engineer]
+      requestBody:
+        required: true
+        description: Fields to change; at least one must be present.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParameterDefinitionUpdate'
+      responses:
+        '200':
+          description: Updated parameter definition.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParameterDefinition'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/parameters/{id}/constraints:
+    parameters:
+      - $ref: '#/components/parameters/ParameterId'
+    get:
+      tags: [Parameters]
+      operationId: listParameterConstraints
+      summary: List constraints of a parameter
+      description: >-
+        Returns the declared value constraints of one parameter as a cursor-paginated page, ordered by
+        `kind`. A parameter may carry a range, an enumeration set or a tolerance constraint; absence
+        of a constraint is explicitly visible as an empty page.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist, engineer, planner, executor]
+      parameters:
+        - name: kind
+          in: query
+          required: false
+          description: Return only constraints of the given kind.
+          schema:
+            $ref: '#/components/schemas/ConstraintKind'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of parameter constraints.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParameterConstraintPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [Parameters]
+      operationId: createParameterConstraint
+      summary: Add a value constraint to a parameter
+      description: >-
+        Declares one constraint (range, enum set or tolerance) for a parameter. At most one constraint
+        per kind is allowed, so a duplicate kind returns `409`. Inconsistent bounds (min greater than
+        max), an empty enum set, or a non-positive tolerance return `422`. Audited.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist, engineer]
+      requestBody:
+        required: true
+        description: Constraint to declare.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParameterConstraintCreate'
+      responses:
+        '201':
+          description: Parameter constraint declared.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParameterConstraint'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/instances/{id}/readings:
+    parameters:
+      - $ref: '#/components/parameters/InstanceId'
+    get:
+      tags: [Readings]
+      operationId: listInstanceReadings
+      summary: List parameter readings of an instance
+      description: >-
+        Returns a cursor-paginated page of measured parameter values for one equipment instance, newest
+        first by `measured_at`, then `id`. The computed `in_tolerance` flag is returned with every
+        reading so a caller can distinguish a passing value from a value that had no declared
+        constraint. Absence of a constraint is visible from `in_tolerance=true` combined with an empty
+        parameter-constraint list; the contract does not fabricate a constraint.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist, engineer, planner, executor]
+      parameters:
+        - name: parameter_def_id
+          in: query
+          required: false
+          description: Return only readings of this parameter definition.
+          schema:
+            type: string
+            format: uuid
+        - name: from
+          in: query
+          required: false
+          description: Inclusive lower bound on `measured_at`.
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          required: false
+          description: Inclusive upper bound on `measured_at`.
+          schema:
+            type: string
+            format: date-time
+        - name: in_tolerance
+          in: query
+          required: false
+          description: When supplied, returns only in-tolerance (`true`) or out-of-tolerance (`false`) readings.
+          schema:
+            type: boolean
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of parameter readings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParameterReadingPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [Readings]
+      operationId: createInstanceReading
+      summary: Record a parameter reading
+      description: >-
+        Records one measured value against an instance with its timestamp and source. Exactly one of
+        `value_num`, `value_text` or `value_bool` must be supplied and must match the parameter's
+        `value_type`; a mismatch returns `422`. A numeric value outside a declared range or tolerance is
+        stored with `in_tolerance=false` rather than rejected, so out-of-range facts stay auditable. A
+        value outside a permitted enumeration is rejected with `422` and details naming the constraint
+        and the allowed values.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, engineer, executor]
+      requestBody:
+        required: true
+        description: Measured value, timestamp and source.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParameterReadingCreate'
+      responses:
+        '201':
+          description: Reading recorded; `in_tolerance` reports the computed outcome.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParameterReading'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          description: >-
+            The value does not match the parameter's value type, or it violates an `enum_set`
+            constraint. `error.code` is `unprocessable_entity`; `error.details` identifies the
+            parameter, the violated constraint, the received value and the allowed values.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                enumViolation:
+                  summary: Value outside the permitted enumeration
+                  value:
+                    error:
+                      code: unprocessable_entity
+                      message: Value "critical" is not permitted for parameter "pump_state".
+                      details:
+                        parameter_def_id: 1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d
+                        parameter_code: pump_state
+                        constraint_id: 2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e
+                        constraint_kind: enum_set
+                        received_value: critical
+                        allowed_values: [normal, warning, alarm]
+
+  /api/v1/fault-types:
+    get:
+      tags: [Faults]
+      operationId: listFaultTypes
+      summary: List fault types
+      description: >-
+        Returns a cursor-paginated page of the fault classification, optionally filtered by active flag
+        or a search over code and name. Ordered by `code`. Fault types are reference data used when a
+        fault is linked to an instance and, optionally, to a work type.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist, engineer, planner, executor]
+      parameters:
+        - name: is_active
+          in: query
+          required: false
+          description: When supplied, returns only active or only deactivated fault types.
+          schema:
+            type: boolean
+        - name: q
+          in: query
+          required: false
+          description: Case-insensitive substring search over `code` and `name`.
+          schema:
+            type: string
+            maxLength: 200
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of fault types.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FaultTypePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Faults]
+      operationId: createFaultType
+      summary: Create a fault type
+      description: >-
+        Adds an entry to the fault classification. `code` must be unique; a duplicate returns `409`.
+        Creating reference data is audited in the same transaction.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist]
+      requestBody:
+        required: true
+        description: Fault type to create.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FaultTypeCreate'
+      responses:
+        '201':
+          description: Fault type created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FaultType'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/instances/{id}/faults:
+    parameters:
+      - $ref: '#/components/parameters/InstanceId'
+    get:
+      tags: [Faults]
+      operationId: listInstanceFaults
+      summary: List faults of an instance
+      description: >-
+        Returns a cursor-paginated page of faults recorded against one equipment instance, newest first
+        by `detected_at`, then `id`. Faults remain visible in the instance's maintenance history even
+        after the instance is retired.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist, engineer, planner, executor]
+      parameters:
+        - name: fault_type_id
+          in: query
+          required: false
+          description: Return only faults of this fault type.
+          schema:
+            type: string
+            format: uuid
+        - name: from
+          in: query
+          required: false
+          description: Inclusive lower bound on `detected_at`.
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          required: false
+          description: Inclusive upper bound on `detected_at`.
+          schema:
+            type: string
+            format: date-time
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of instance faults.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstanceFaultPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [Faults]
+      operationId: createInstanceFault
+      summary: Link a fault to an instance
+      description: >-
+        Records a detected fault against an instance. `fault_type_id` must exist and be active; an
+        optional `work_type_id` links the fault to the repair work it triggered. Supplying an inactive
+        fault type or an unknown work type returns `422`/`404`; the fault itself is not rejected for
+        being out of a maintenance window.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, engineer, executor]
+      requestBody:
+        required: true
+        description: Fault occurrence to record.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InstanceFaultCreate'
+      responses:
+        '201':
+          description: Fault linked to the instance.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstanceFault'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/plans:
+    get:
+      tags: [Plans]
+      operationId: listPlans
+      summary: List maintenance plans
+      description: >-
+        Returns a cursor-paginated page of maintenance plans, optionally filtered by instance, state or
+        period overlap. Ordered by `period_start` descending, then `id`.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist, engineer, planner, executor]
+      parameters:
+        - name: instance_id
+          in: query
+          required: false
+          description: Return only plans for this equipment instance.
+          schema:
+            type: string
+            format: uuid
+        - name: state
+          in: query
+          required: false
+          description: Return only plans in the given state.
+          schema:
+            $ref: '#/components/schemas/PlanState'
+        - name: period_from
+          in: query
+          required: false
+          description: Return plans whose period ends on or after this date.
+          schema:
+            type: string
+            format: date
+        - name: period_to
+          in: query
+          required: false
+          description: Return plans whose period starts on or before this date.
+          schema:
+            type: string
+            format: date
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of maintenance plans.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenancePlanPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Plans]
+      operationId: createPlan
+      summary: Generate a draft maintenance plan
+      description: >-
+        Generates a draft plan for one instance and period. The server evaluates active templates and
+        normative rules and creates the applicable plan works with due dates and required resources.
+        Overlapping periods are allowed, but duplicate work instances within one plan are suppressed.
+        The plan starts in `draft` and is not frozen until `POST /plans/{id}/issue`. An end date before
+        the start date returns `422`; a draft plan for a retired instance is allowed so history can be
+        scheduled, but issuing it is not.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, planner]
+      requestBody:
+        required: true
+        description: Instance and planning period.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaintenancePlanCreate'
+      responses:
+        '201':
+          description: Draft maintenance plan generated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenancePlan'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/plans/{id}:
+    parameters:
+      - $ref: '#/components/parameters/PlanId'
+    get:
+      tags: [Plans]
+      operationId: getPlan
+      summary: Get a maintenance plan
+      description: >-
+        Returns one maintenance plan including its state, period, work count and, for an issued plan,
+        the frozen `normative_snapshot` (template and rule versions captured at issue time). Plan works
+        are exposed separately by `/plans/{id}/works`.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist, engineer, planner, executor]
+      responses:
+        '200':
+          description: The requested maintenance plan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenancePlan'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/plans/{id}/issue:
+    parameters:
+      - $ref: '#/components/parameters/PlanId'
+    post:
+      tags: [Plans]
+      operationId: issuePlan
+      summary: Issue a maintenance plan and freeze its normative snapshot
+      description: >-
+        Transitions a `draft` plan to `issued` and atomically captures the normative snapshot: the
+        template versions and rule versions used to generate the plan, together with `issued_at`. After
+        issue, later normative edits do not change the plan's work set or due dates. Issuing an already
+        issued plan, or a closed one, returns `409` with the current state; issuing a plan with no
+        applicable works returns `422`.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, planner]
+      responses:
+        '200':
+          description: Plan issued and normative snapshot frozen.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenancePlan'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: >-
+            The plan is already `issued` or is `closed`. `error.code` is `already_issued` when the plan
+            is already issued; `error.details` carries `state` and `issued_at`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                alreadyIssued:
+                  summary: Plan already issued
+                  value:
+                    error:
+                      code: already_issued
+                      message: Plan is already issued; its normative snapshot cannot be replaced.
+                      details:
+                        plan_id: 3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f
+                        state: issued
+                        issued_at: '2026-11-20T09:15:00Z'
+        '422':
+          description: >-
+            The plan has no applicable works or the instance is retired. `error.code` is
+            `unprocessable_entity`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/v1/plans/{id}/close:
+    parameters:
+      - $ref: '#/components/parameters/PlanId'
+    post:
+      tags: [Plans]
+      operationId: closePlan
+      summary: Close an issued maintenance plan
+      description: >-
+        Transitions an `issued` plan to `closed`, making it immutable. All plan works must already be in
+        a terminal state (`done`, `deferred` or `cancelled`); an open `planned` or `emergency` work
+        causes `409` with `error.code=conflict` and the count of open works. A `draft` plan must be
+        issued first; closing a closed plan returns `409`.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, planner]
+      responses:
+        '200':
+          description: Plan closed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenancePlan'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/plans/{id}/works:
+    parameters:
+      - $ref: '#/components/parameters/PlanId'
+    get:
+      tags: [Plan Works]
+      operationId: listPlanWorks
+      summary: List works of a maintenance plan
+      description: >-
+        Returns a cursor-paginated page of plan works with their due dates, status, deviation reason,
+        required resources and recorded consumption. Ordered by `sequence` ascending, then `id`. This is
+        the planned-versus-actual view for one plan.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist, engineer, planner, executor]
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Return only plan works in the given status.
+          schema:
+            $ref: '#/components/schemas/PlanWorkStatus'
+        - name: is_emergency
+          in: query
+          required: false
+          description: When supplied, returns only emergency (`true`) or only normative (`false`) works.
+          schema:
+            type: boolean
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of plan works.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanWorkPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [Plan Works]
+      operationId: addEmergencyPlanWork
+      summary: Add an unplanned emergency work to a plan
+      description: >-
+        Adds a work item that is not present in the normative base, without modifying the underlying
+        template or the plan's frozen normative snapshot. The new work is marked `is_emergency=true`
+        and starts in `emergency`; an optional `deviation_reason` records why it was needed. A closed
+        plan returns `409`.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, planner, engineer]
+      requestBody:
+        required: true
+        description: Emergency work to add.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmergencyPlanWorkCreate'
+      responses:
+        '201':
+          description: Emergency work added to the plan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanWork'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/plans/{id}/works/{workId}:
+    parameters:
+      - $ref: '#/components/parameters/PlanId'
+      - $ref: '#/components/parameters/PlanWorkId'
+    patch:
+      tags: [Plan Works]
+      operationId: updatePlanWork
+      summary: Update a plan work status, due date or deviation
+      description: >-
+        Records a deviation from plan. Setting `status` to `deferred` or `cancelled` requires a
+        non-empty `deviation_reason`, otherwise `422`. `due_date` may be moved while the plan is draft
+        or issued. Works of a closed plan are immutable and return `409`. Completing work is done by
+        recording execution, not by setting `status=done` here.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, planner, engineer]
+      requestBody:
+        required: true
+        description: Fields to change; at least one must be present.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanWorkUpdate'
+      responses:
+        '200':
+          description: Updated plan work.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanWork'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/plans/{id}/works/{workId}/execution:
+    parameters:
+      - $ref: '#/components/parameters/PlanId'
+      - $ref: '#/components/parameters/PlanWorkId'
+    post:
+      tags: [Plan Works]
+      operationId: recordWorkExecution
+      summary: Record execution of a plan work
+      description: >-
+        Records the actual execution of one planned work: the execution timestamp, the performers and
+        the actual resource consumption. On success the work's status becomes `done` and
+        `executed_at` is set. The plan must be issued; recording execution twice returns `409`.
+        Cancelled or deferred work cannot be executed (`422`).
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, planner, engineer, executor]
+      requestBody:
+        required: true
+        description: Actual execution facts.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkExecutionCreate'
+      responses:
+        '201':
+          description: Execution recorded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkExecution'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/roles:
+    get:
+      tags: [Organization]
+      operationId: listRoles
+      summary: List organization roles
+      description: >-
+        Returns a cursor-paginated page of the configured organization roles, ordered by `code`. The
+        role code is constrained to the five system roles; `name` is display configuration and may be
+        localized without code changes.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin]
+      parameters:
+        - name: is_active
+          in: query
+          required: false
+          description: When supplied, returns only active or only deactivated roles.
+          schema:
+            type: boolean
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of organization roles.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrgRolePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Organization]
+      operationId: createRole
+      summary: Create an organization role
+      description: >-
+        Defines one organization role. `code` is the fixed system role and must be unique; a duplicate
+        returns `409`. Roles are configuration data and apply without code changes. Audited.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin]
+      requestBody:
+        required: true
+        description: Role to define.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrgRoleCreate'
+      responses:
+        '201':
+          description: Organization role created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrgRole'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/role-constraints:
+    get:
+      tags: [Organization]
+      operationId: listRoleConstraints
+      summary: List role constraints
+      description: >-
+        Returns a cursor-paginated page of constraints on who may hold a role in a scope, optionally
+        filtered by role, scope kind or scope id. Ordered by `role_id`, `scope_kind`, then `id`.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin]
+      parameters:
+        - name: role_id
+          in: query
+          required: false
+          description: Return only constraints of this role.
+          schema:
+            type: string
+            format: uuid
+        - name: scope_kind
+          in: query
+          required: false
+          description: Return only constraints for this kind of scope.
+          schema:
+            $ref: '#/components/schemas/RoleScopeKind'
+        - name: scope_id
+          in: query
+          required: false
+          description: Return only constraints for this scope identifier.
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of role constraints.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleConstraintPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Organization]
+      operationId: createRoleConstraint
+      summary: Create a role constraint
+      description: >-
+        Declares a constraint on who may hold a role in a work-class, equipment or storage-system
+        scope. `expression` is evaluated against the candidate assignment; an identical constraint
+        (same role, scope and expression) returns `409`, and an expression that cannot be parsed
+        returns `422`. Audited.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin]
+      requestBody:
+        required: true
+        description: Constraint to declare.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleConstraintCreate'
+      responses:
+        '201':
+          description: Role constraint created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleConstraint'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/role-assignments:
+    get:
+      tags: [Organization]
+      operationId: listRoleAssignments
+      summary: List role assignments
+      description: >-
+        Returns a cursor-paginated page of assignments of performers to roles in scopes, optionally
+        filtered by role, user, scope or the date on which the assignment must be valid. Ordered by
+        `valid_from` descending, then `id`.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin]
+      parameters:
+        - name: role_id
+          in: query
+          required: false
+          description: Return only assignments of this role.
+          schema:
+            type: string
+            format: uuid
+        - name: user_id
+          in: query
+          required: false
+          description: Return only assignments of this user.
+          schema:
+            type: string
+            format: uuid
+        - name: scope_kind
+          in: query
+          required: false
+          description: Return only assignments for this kind of scope.
+          schema:
+            $ref: '#/components/schemas/RoleScopeKind'
+        - name: scope_id
+          in: query
+          required: false
+          description: Return only assignments for this scope identifier.
+          schema:
+            type: string
+            format: uuid
+        - name: active_on
+          in: query
+          required: false
+          description: Return only assignments whose validity interval contains this date.
+          schema:
+            type: string
+            format: date
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of role assignments.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleAssignmentPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Organization]
+      operationId: createRoleAssignment
+      summary: Assign a performer to a role
+      description: >-
+        Assigns a user to a role in a scope for a validity interval. Every declared role constraint
+        for the role and scope is evaluated before the assignment is stored. A violating assignment is
+        rejected with `409` and `error.code=constraint_violation`; `error.details` names the violated
+        constraint, its expression and the scope so the caller can explain the refusal. Unknown role
+        or user returns `404`; an end date before the start date returns `422`.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin]
+      requestBody:
+        required: true
+        description: Assignment to create.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleAssignmentCreate'
+      responses:
+        '201':
+          description: Role assignment created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleAssignment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: >-
+            The assignment violates a declared role constraint. `error.code` is
+            `constraint_violation`; `error.details` names the violated constraint and its expression.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                constraintViolation:
+                  summary: Candidate does not satisfy the role constraint
+                  value:
+                    error:
+                      code: constraint_violation
+                      message: Role assignment violates constraint "grade >= 3".
+                      details:
+                        role_id: 4d5e6f7a-8b9c-4d0e-9f1a-2b3c4d5e6f7a
+                        user_id: 5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b
+                        constraint_id: 6f7a8b9c-0d1e-4f2a-9b3c-4d5e6f7a8b9c
+                        constraint_expression: grade >= 3
+                        scope_kind: equipment
+                        scope_id: 7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/org-variants:
+    get:
+      tags: [Organization]
+      operationId: listOrgVariants
+      summary: List organization variants
+      description: >-
+        Returns a cursor-paginated page of named organization-model configurations, ordered by `code`.
+        Exactly one variant is active at a time; activation is a separate operation.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin]
+      parameters:
+        - name: is_active
+          in: query
+          required: false
+          description: When supplied, returns only the active variant (`true`) or inactive variants (`false`).
+          schema:
+            type: boolean
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of organization variants.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrgVariantPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Organization]
+      operationId: createOrgVariant
+      summary: Create an organization variant
+      description: >-
+        Creates a named organization-model configuration. `code` must be unique; a duplicate returns
+        `409`. A new variant is inactive until `POST /org-variants/{id}/activate`. Audited.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin]
+      requestBody:
+        required: true
+        description: Variant to create.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrgVariantCreate'
+      responses:
+        '201':
+          description: Organization variant created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrgVariant'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/org-variants/{id}/activate:
+    parameters:
+      - $ref: '#/components/parameters/OrgVariantId'
+    post:
+      tags: [Organization]
+      operationId: activateOrgVariant
+      summary: Activate an organization variant
+      description: >-
+        Makes one organization variant active and deactivates the previously active variant in the same
+        transaction, so role and constraint evaluation switches without code changes. Activating the
+        already active variant returns `409`.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin]
+      responses:
+        '200':
+          description: Variant activated; the response carries the updated variant.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrgVariant'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/audit-log:
+    get:
+      tags: [Audit]
+      operationId: listAuditLog
+      summary: List audit-log entries
+      description: >-
+        Returns a cursor-paginated, read-only page of audit records for normative and configuration
+        changes, newest first by `occurred_at`, then `id`. Available to administrators only. `from` must
+        not be later than `to`; violating that returns `400`. There is no write operation: audit records
+        are created by the mutations themselves in the same transaction.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin]
+      parameters:
+        - name: entity
+          in: query
+          required: false
+          description: Restrict entries to one entity name, for example `maintenance_template` or `normative_rule`.
+          schema:
+            type: string
+            maxLength: 64
+        - name: entity_id
+          in: query
+          required: false
+          description: Restrict entries to one entity identifier.
+          schema:
+            type: string
+            format: uuid
+        - name: actor
+          in: query
+          required: false
+          description: Restrict entries to one actor, supplied as a user UUID or an email address.
+          schema:
+            type: string
+            maxLength: 320
+        - name: from
+          in: query
+          required: false
+          description: Inclusive lower bound on `occurred_at`.
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          required: false
+          description: Inclusive upper bound on `occurred_at`.
+          schema:
+            type: string
+            format: date-time
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of audit entries.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditEntryPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/auth/login:
+    post:
+      tags: [Authentication]
+      operationId: login
+      summary: Sign in and start a session
+      description: >-
+        Verifies email and password and, on success, issues the `tor_session` HttpOnly, Secure,
+        SameSite=Lax session cookie. Failure always returns the same generic `401` message and does not
+        reveal whether the email exists. Login does not require an existing session, so its `security`
+        is empty by design.
+      security: []
+      requestBody:
+        required: true
+        description: Account credentials.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Signed in; the response sets the session cookie.
+          headers:
+            Set-Cookie:
+              description: The `tor_session` cookie; HttpOnly, Secure in production, SameSite=Lax.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Invalid email or password. `error.code` is `unauthorized`; the message is deliberately generic.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/auth/logout:
+    post:
+      tags: [Authentication]
+      operationId: logout
+      summary: Sign out and end the session
+      description: >-
+        Revokes the current server-side session and clears the `tor_session` cookie. Logout is
+        idempotent from the client's perspective; a caller without a valid session receives `401`.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist, engineer, planner, executor]
+      responses:
+        '204':
+          description: Session ended and cookie cleared.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/auth/session:
+    get:
+      tags: [Authentication]
+      operationId: getSession
+      summary: Get the current session
+      description: >-
+        Returns the authenticated user, their effective system roles and the active organization
+        variant, allowing the client to restore UI state after a reload. An expired or missing session
+        returns `401`.
+      security:
+        - sessionCookie: []
+      x-required-roles: [admin, methodologist, engineer, planner, executor]
+      responses:
+        '200':
+          description: The current session.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: tor_session
+      description: >-
+        Server-side session identifier issued by `POST /api/v1/auth/login` and revoked by
+        `POST /api/v1/auth/logout`. The cookie is HttpOnly, Secure in production and SameSite=Lax;
+        it must never be read or written by client JavaScript.
+
+  parameters:
+    ClassifierId:
+      name: id
+      in: path
+      required: true
+      description: UUID of the classifier entry.
+      schema:
+        type: string
+        format: uuid
+    InstanceId:
+      name: id
+      in: path
+      required: true
+      description: UUID of the equipment instance.
+      schema:
+        type: string
+        format: uuid
+    WorkTypeId:
+      name: id
+      in: path
+      required: true
+      description: UUID of the work-type classifier entry.
+      schema:
+        type: string
+        format: uuid
+    TemplateId:
+      name: id
+      in: path
+      required: true
+      description: UUID of the maintenance template.
+      schema:
+        type: string
+        format: uuid
+    TemplateWorkId:
+      name: workId
+      in: path
+      required: true
+      description: UUID of the template work inside the template named by `id`.
+      schema:
+        type: string
+        format: uuid
+    RuleId:
+      name: id
+      in: path
+      required: true
+      description: UUID of the normative rule version.
+      schema:
+        type: string
+        format: uuid
+    ParameterId:
+      name: id
+      in: path
+      required: true
+      description: UUID of the parameter definition.
+      schema:
+        type: string
+        format: uuid
+    PlanId:
+      name: id
+      in: path
+      required: true
+      description: UUID of the maintenance plan.
+      schema:
+        type: string
+        format: uuid
+    PlanWorkId:
+      name: workId
+      in: path
+      required: true
+      description: UUID of the plan work inside the plan named by `id`.
+      schema:
+        type: string
+        format: uuid
+    OrgVariantId:
+      name: id
+      in: path
+      required: true
+      description: UUID of the organization variant.
+      schema:
+        type: string
+        format: uuid
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Maximum number of items to return in one page. Defaults to 50; values above 200 are rejected with `400`.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: >-
+        Opaque cursor returned as `nextCursor` by the previous page. Omit for the first page; clients
+        must not parse or construct it.
+      schema:
+        type: string
+        maxLength: 512
+
+  responses:
+    BadRequest:
+      description: >-
+        Malformed request syntax, invalid query parameter, malformed UUID, invalid JSON, or an
+        inconsistent date range. `error.code` is `bad_request` or `validation_error`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            invalidUuid:
+              summary: Path identifier is not a UUID
+              value:
+                error:
+                  code: bad_request
+                  message: Path parameter "id" must be a UUID.
+                  details:
+                    parameter: id
+    Unauthorized:
+      description: >-
+        No session cookie, an expired session, or a revoked session. `error.code` is `unauthorized`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: >-
+        The caller is authenticated but none of their roles is permitted by the operation's
+        `x-required-roles`. `error.code` is `forbidden`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            roleNotPermitted:
+              summary: Authenticated caller lacks the required role
+              value:
+                error:
+                  code: forbidden
+                  message: This operation requires one of the roles declared by x-required-roles.
+                  details:
+                    required_roles: [admin, methodologist]
+    NotFound:
+      description: >-
+        The addressed resource, or a parent resource named by a path or body identifier, does not
+        exist or is not visible to the caller. `error.code` is `not_found`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: >-
+        The request conflicts with current state: a duplicate natural key, an already occupied
+        sequence, an immutable or already-issued plan, or another state transition that is not
+        allowed. `error.code` is `conflict`, `referenced_entity`, `already_issued` or
+        `constraint_violation`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    UnprocessableEntity:
+      description: >-
+        The request is syntactically valid but semantically invalid: a value does not match its
+        parameter type, a rule lacks its required period, a period ends before it starts, or another
+        declared business invariant is violated. `error.code` is `unprocessable_entity`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    ErrorCode:
+      type: string
+      description: >-
+        Machine-readable error classification shared by every non-2xx response. Clients branch on this
+        value, not on the human-readable message.
+      enum:
+        - bad_request
+        - validation_error
+        - unauthorized
+        - forbidden
+        - not_found
+        - conflict
+        - referenced_entity
+        - already_issued
+        - constraint_violation
+        - unprocessable_entity
+        - internal_error
+
+    Error:
+      type: object
+      description: >-
+        The only non-2xx response envelope. Every error response, including validation and
+        authentication failures, carries `error.code` and `error.message`; `error.details` is optional
+        and its shape is determined by the code.
+      required: [error]
+      additionalProperties: false
+      properties:
+        error:
+          type: object
+          description: Error payload.
+          required: [code, message]
+          additionalProperties: false
+          properties:
+            code:
+              description: Stable machine-readable error classification.
+              allOf:
+                - $ref: '#/components/schemas/ErrorCode'
+            message:
+              type: string
+              maxLength: 2000
+              description: Human-readable explanation safe to display to an operator; it never contains secrets or stack traces.
+            details:
+              type: object
+              additionalProperties: true
+              description: >-
+                Optional machine-readable context. Examples include `violated constraint`, `allowed
+                values`, `referencing collections`, or `current state`; the per-operation examples in
+                this contract define the keys used for each business rule.
+
+    PageMeta:
+      type: object
+      description: >-
+        Pagination metadata shared by every list response. The envelope is `{ items, nextCursor }`; the
+        camelCase `nextCursor` name is fixed by the project contract and is the single documented
+        exception to the snake_case rule.
+      required: [nextCursor]
+      properties:
+        nextCursor:
+          type: [string, 'null']
+          maxLength: 512
+          description: >-
+            Opaque cursor for the next page, or `null` when this is the last page. Pass it unchanged as
+            the `cursor` query parameter.
+
+    ClassifierKind:
+      type: string
+      description: >-
+        Kind of node in the single open ТОР hierarchy. `class` and `group` are grouping levels, `model`
+        denotes an equipment model and `article` denotes an article or component.
+      enum: [class, group, model, article]
+
+    IdentificationType:
+      type: string
+      description: >-
+        Identity model of an equipment instance. `identified` carries a unique serial or local number;
+        `batch_member` is an individually untracked unit of a batch; `batch_lot` treats a whole batch as
+        one maintainable instance.
+      enum: [identified, batch_member, batch_lot]
+
+    InstanceStatus:
+      type: string
+      description: Lifecycle state of an equipment instance. Retiring keeps all history and does not delete the instance.
+      enum: [active, retired]
+
+    TemplateTargetKind:
+      type: string
+      description: >-
+        Scope of a maintenance template. `model` attaches it to an equipment model as a whole;
+        `component` attaches it to one component of that model and is distinguishable by
+        `component_ref`.
+      enum: [model, component]
+
+    TemplateStatus:
+      type: string
+      description: Lifecycle state of a maintenance template. Only `active` templates participate in plan generation.
+      enum: [draft, active, retired]
+
+    RuleScopeKind:
+      type: string
+      description: >-
+        Scope a normative rule applies to. `template` scopes the rule to one maintenance template;
+        `model` scopes it to one classifier entry (an equipment model).
+      enum: [template, model]
+
+    RuleKind:
+      type: string
+      description: >-
+        Kind of normative rule. `periodicity` schedules work every `period_days`; `condition` gates work
+        on a non-parameter condition; `parameter_trigger` reacts to a monitored parameter value.
+      enum: [periodicity, condition, parameter_trigger]
+
+    ParameterValueType:
+      type: string
+      description: >-
+        Declared type of a monitored parameter. It determines which of the reading value fields is
+        permitted and how constraints are interpreted.
+      enum: [numeric, enum, boolean]
+
+    ConstraintKind:
+      type: string
+      description: >-
+        Kind of permitted-value constraint. `range` uses `min_value`/`max_value`; `enum_set` uses
+        `enum_values`; `tolerance` uses `tolerance` around a nominal value.
+      enum: [range, enum_set, tolerance]
+
+    ReadingSource:
+      type: string
+      description: Provenance of a measured value. `manual` is operator entry, `sensor` is an automated measurement, and `imported` is a batch import.
+      enum: [manual, sensor, imported]
+
+    PlanState:
+      type: string
+      description: >-
+        Lifecycle state of a maintenance plan. `draft` can still be regenerated; `issued` is frozen
+        against normative edits; `closed` is immutable after completion.
+      enum: [draft, issued, closed]
+
+    PlanWorkStatus:
+      type: string
+      description: >-
+        Status of one plan work. `emergency` marks an unplanned repair added outside the normative
+        base; `deferred` and `cancelled` require a deviation reason.
+      enum: [planned, done, deferred, cancelled, emergency]
+
+    RoleScopeKind:
+      type: string
+      description: >-
+        Kind of scope a role constraint or assignment applies to: a class of work, an equipment item
+        (classifier entry or instance), or a storage system.
+      enum: [work_class, equipment, storage_system]
+
+    RoleCode:
+      type: string
+      description: >-
+        Fixed system role code. Display names are configuration, but these five codes and their
+        authorization semantics are part of the contract.
+      enum: [admin, methodologist, engineer, planner, executor]
+
+    AuditAction:
+      type: string
+      description: Kind of change captured by an audit record.
+      enum: [create, update, delete, issue, execute, activate, close]
+
+    Classifier:
+      type: object
+      description: >-
+        One node of the single open classifier of ТОР objects. The hierarchy is extended through data
+        entry, never through schema changes.
+      required: [id, parent_id, code, name, kind, path, is_active, created_at, updated_at]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Stable UUID of the classifier entry.
+        parent_id:
+          type: [string, 'null']
+          format: uuid
+          description: UUID of the parent entry, or `null` for a root. Defines the open hierarchy.
+        code:
+          type: string
+          maxLength: 64
+          description: Stable code unique among siblings; used in materialized paths and external references.
+        name:
+          type: string
+          maxLength: 255
+          description: Human-readable name of the ТОР class, group, model or article.
+        kind:
+          description: Node kind in the hierarchy.
+          allOf:
+            - $ref: '#/components/schemas/ClassifierKind'
+        path:
+          type: string
+          maxLength: 2000
+          readOnly: true
+          description: >-
+            Server-computed materialized path from the root, for example `/pumps/centrifugal/pump-x/`.
+            Read-only and recomputed when the node is moved.
+        is_active:
+          type: boolean
+          description: Whether the entry may be used for new templates and instances. Deactivation replaces deletion.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the record was created.
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the record was last changed.
+
+    ClassifierCreate:
+      type: object
+      description: Request body for creating one classifier entry.
+      required: [code, name, kind]
+      additionalProperties: false
+      properties:
+        parent_id:
+          type: [string, 'null']
+          format: uuid
+          description: Parent entry UUID, or `null`/omitted for a root.
+        code:
+          type: string
+          maxLength: 64
+          description: Code unique among the new siblings.
+        name:
+          type: string
+          maxLength: 255
+          description: Human-readable name of the new entry.
+        kind:
+          description: Node kind to create.
+          allOf:
+            - $ref: '#/components/schemas/ClassifierKind'
+        is_active:
+          type: boolean
+          default: true
+          description: Initial active flag; defaults to `true`.
+
+    ClassifierUpdate:
+      type: object
+      description: Partial update of a classifier entry; omitted fields are unchanged.
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        parent_id:
+          type: [string, 'null']
+          format: uuid
+          description: New parent UUID, or `null` to move the node to the root.
+        code:
+          type: string
+          maxLength: 64
+          description: New sibling-unique code.
+        name:
+          type: string
+          maxLength: 255
+          description: New human-readable name.
+        kind:
+          description: New node kind.
+          allOf:
+            - $ref: '#/components/schemas/ClassifierKind'
+        is_active:
+          type: boolean
+          description: New active flag.
+
+    ClassifierPage:
+      description: A cursor-paginated page of classifier entries.
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              description: Classifier entries in `path`, then `code` order.
+              items:
+                $ref: '#/components/schemas/Classifier'
+
+    EquipmentInstance:
+      type: object
+      description: >-
+        A specific physical unit of a model or article. It carries maintenance history, parameter
+        readings, faults and plans.
+      required: [id, classifier_id, identification_type, serial_number, batch_ref, status, commissioned_at, created_at, updated_at]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Stable UUID of the equipment instance.
+        classifier_id:
+          type: string
+          format: uuid
+          description: Classifier entry (model or article) this instance belongs to.
+        identification_type:
+          description: Identity model of this instance.
+          allOf:
+            - $ref: '#/components/schemas/IdentificationType'
+        serial_number:
+          type: [string, 'null']
+          maxLength: 128
+          description: Unique serial or local number; present only for `identified`, `null` otherwise.
+        batch_ref:
+          type: [string, 'null']
+          maxLength: 128
+          description: Batch or lot reference; present only for `batch_member` and `batch_lot`, `null` otherwise.
+        status:
+          description: Current lifecycle state.
+          allOf:
+            - $ref: '#/components/schemas/InstanceStatus'
+        commissioned_at:
+          type: [string, 'null']
+          format: date
+          description: Date the instance was commissioned, or `null` if unknown.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the instance was registered.
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the instance was last changed.
+
+    EquipmentInstanceCreate:
+      type: object
+      description: >-
+        Request body for registering an equipment instance. `identified` requires `serial_number`;
+        `batch_member` and `batch_lot` require `batch_ref`.
+      required: [classifier_id, identification_type]
+      additionalProperties: false
+      properties:
+        classifier_id:
+          type: string
+          format: uuid
+          description: Model or article the instance belongs to.
+        identification_type:
+          description: Identity model of the new instance.
+          allOf:
+            - $ref: '#/components/schemas/IdentificationType'
+        serial_number:
+          type: [string, 'null']
+          maxLength: 128
+          description: Unique serial or local number; required for `identified`.
+        batch_ref:
+          type: [string, 'null']
+          maxLength: 128
+          description: Batch or lot reference; required for `batch_member` and `batch_lot`.
+        status:
+          description: Initial lifecycle state; defaults to `active`.
+          allOf:
+            - $ref: '#/components/schemas/InstanceStatus'
+        commissioned_at:
+          type: [string, 'null']
+          format: date
+          description: Commissioning date, if known.
+
+    EquipmentInstanceUpdate:
+      type: object
+      description: Partial update of an equipment instance; omitted fields are unchanged.
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        classifier_id:
+          type: string
+          format: uuid
+          description: Move the instance to another model or article.
+        identification_type:
+          description: New identity model; the serial/batch invariant must still hold.
+          allOf:
+            - $ref: '#/components/schemas/IdentificationType'
+        serial_number:
+          type: [string, 'null']
+          maxLength: 128
+          description: New serial or local number.
+        batch_ref:
+          type: [string, 'null']
+          maxLength: 128
+          description: New batch or lot reference.
+        status:
+          description: New lifecycle state. Retiring preserves all history.
+          allOf:
+            - $ref: '#/components/schemas/InstanceStatus'
+        commissioned_at:
+          type: [string, 'null']
+          format: date
+          description: New commissioning date.
+
+    EquipmentInstancePage:
+      description: A cursor-paginated page of equipment instances.
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              description: Equipment instances in `created_at`, then `id` order.
+              items:
+                $ref: '#/components/schemas/EquipmentInstance'
+
+    WorkType:
+      type: object
+      description: One entry of the open classifier of ТОиР work types. A work type is reusable across templates.
+      required: [id, parent_id, code, name, is_active, created_at, updated_at]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Stable UUID of the work type.
+        parent_id:
+          type: [string, 'null']
+          format: uuid
+          description: Parent work type, or `null` for a root of the open classifier.
+        code:
+          type: string
+          maxLength: 64
+          description: Stable code unique among work-type siblings.
+        name:
+          type: string
+          maxLength: 255
+          description: Human-readable name of the work, for example «Замена масла».
+        is_active:
+          type: boolean
+          description: Whether the work type may be used in new templates and rules.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the work type was created.
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the work type was last changed.
+
+    WorkTypeCreate:
+      type: object
+      description: Request body for creating a work type.
+      required: [code, name]
+      additionalProperties: false
+      properties:
+        parent_id:
+          type: [string, 'null']
+          format: uuid
+          description: Parent work type, or `null`/omitted for a root.
+        code:
+          type: string
+          maxLength: 64
+          description: Unique work-type code.
+        name:
+          type: string
+          maxLength: 255
+          description: Human-readable work name.
+        is_active:
+          type: boolean
+          default: true
+          description: Initial active flag; defaults to `true`.
+
+    WorkTypeUpdate:
+      type: object
+      description: Partial update of a work type; omitted fields are unchanged.
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        parent_id:
+          type: [string, 'null']
+          format: uuid
+          description: New parent work type, or `null` to move it to the root.
+        code:
+          type: string
+          maxLength: 64
+          description: New unique code.
+        name:
+          type: string
+          maxLength: 255
+          description: New human-readable name.
+        is_active:
+          type: boolean
+          description: New active flag; set to `false` instead of deleting a referenced work type.
+
+    WorkTypePage:
+      description: A cursor-paginated page of work types.
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              description: Work types in `code` order.
+              items:
+                $ref: '#/components/schemas/WorkType'
+
+    ResourceRequirement:
+      type: object
+      description: >-
+        A resource declared as required by one template work. Resource types come from a seeded
+        reference table and are referenced by UUID.
+      required: [id, template_work_id, resource_type_id, quantity, unit, created_at]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Stable UUID of the resource requirement.
+        template_work_id:
+          type: string
+          format: uuid
+          description: Template work that requires the resource.
+        resource_type_id:
+          type: string
+          format: uuid
+          description: UUID of the seeded resource type, for example a spare part, consumable or tooling category.
+        quantity:
+          type: number
+          exclusiveMinimum: 0
+          description: Required quantity, greater than zero.
+        unit:
+          type: string
+          maxLength: 32
+          description: Unit of measure for the quantity, for example `шт.`, `л` or `кг`.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the requirement was declared.
+
+    TemplateWork:
+      type: object
+      description: >-
+        One ordered work of a maintenance template, with the resources required to perform it. Ordering
+        is defined by `sequence`, which is dense and 1-based inside a template.
+      required: [id, template_id, work_type_id, sequence, resources, created_at]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Stable UUID of the template work.
+        template_id:
+          type: string
+          format: uuid
+          description: Template this work belongs to.
+        work_type_id:
+          type: string
+          format: uuid
+          description: Work-type classifier entry describing the work.
+        sequence:
+          type: integer
+          minimum: 1
+          description: 1-based position in the template's ordered sequence.
+        resources:
+          type: array
+          description: Resources required by this work; may be empty.
+          items:
+            $ref: '#/components/schemas/ResourceRequirement'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the work was appended.
+
+    TemplateWorkCreate:
+      type: object
+      description: Request body for appending an ordered work to a template.
+      required: [work_type_id]
+      additionalProperties: false
+      properties:
+        work_type_id:
+          type: string
+          format: uuid
+          description: Active work-type classifier entry to append.
+        sequence:
+          type: integer
+          minimum: 1
+          description: >-
+            Explicit 1-based position. Omit to append after the current last work; supplying an
+            occupied position returns `409`.
+
+    TemplateWorkPage:
+      description: A cursor-paginated page of template works in `sequence` order.
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              description: Template works in `sequence` ascending order.
+              items:
+                $ref: '#/components/schemas/TemplateWork'
+
+    ResourceRequirementCreate:
+      type: object
+      description: Request body for declaring a required resource on a template work.
+      required: [resource_type_id, quantity, unit]
+      additionalProperties: false
+      properties:
+        resource_type_id:
+          type: string
+          format: uuid
+          description: Seeded resource type to require.
+        quantity:
+          type: number
+          exclusiveMinimum: 0
+          description: Required quantity, greater than zero.
+        unit:
+          type: string
+          maxLength: 32
+          description: Unit of measure for the required quantity.
+
+    MaintenanceTemplate:
+      type: object
+      description: >-
+        A route technology: an ordered sequence of works with required resources, attached either to an
+        equipment model or to one of its components. The normative basis for planning.
+      required: [id, target_kind, classifier_id, component_ref, name, version, valid_from, valid_to, status, works, created_at, updated_at]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Stable UUID of the maintenance template.
+        target_kind:
+          description: Whether the template is scoped to a model or to one of its components.
+          allOf:
+            - $ref: '#/components/schemas/TemplateTargetKind'
+        classifier_id:
+          type: string
+          format: uuid
+          description: Classifier entry (model) the template is attached to.
+        component_ref:
+          type: [string, 'null']
+          maxLength: 255
+          description: >-
+            Opaque reference to the component inside the model, for example a BOM position or a
+            component classifier code. Required when `target_kind=component`; `null` for model scope.
+        name:
+          type: string
+          maxLength: 255
+          description: Human-readable template name.
+        version:
+          type: integer
+          minimum: 1
+          description: Monotonic version of the template content, incremented on normative change.
+        valid_from:
+          type: string
+          format: date
+          description: First date on which the template may be applied.
+        valid_to:
+          type: [string, 'null']
+          format: date
+          description: Last date on which the template may be applied, or `null` for an open-ended template.
+        status:
+          description: Lifecycle state; only `active` templates participate in plan generation.
+          allOf:
+            - $ref: '#/components/schemas/TemplateStatus'
+        works:
+          type: array
+          description: Ordered works of the route technology, sorted by `sequence` ascending.
+          items:
+            $ref: '#/components/schemas/TemplateWork'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the template was created.
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the template was last changed.
+
+    MaintenanceTemplateCreate:
+      type: object
+      description: Request body for creating a maintenance template header; works are appended separately.
+      required: [target_kind, classifier_id, name, version, valid_from]
+      additionalProperties: false
+      properties:
+        target_kind:
+          description: Scope of the new template.
+          allOf:
+            - $ref: '#/components/schemas/TemplateTargetKind'
+        classifier_id:
+          type: string
+          format: uuid
+          description: Model the template is attached to.
+        component_ref:
+          type: [string, 'null']
+          maxLength: 255
+          description: Component reference; required for `component`, must be `null` or omitted for `model`.
+        name:
+          type: string
+          maxLength: 255
+          description: Human-readable template name.
+        version:
+          type: integer
+          minimum: 1
+          description: Initial version, normally `1`.
+        valid_from:
+          type: string
+          format: date
+          description: First date on which the template is valid.
+        valid_to:
+          type: [string, 'null']
+          format: date
+          description: Last valid date, or `null`/omitted for open-ended validity.
+        status:
+          description: Initial status; defaults to `draft`.
+          allOf:
+            - $ref: '#/components/schemas/TemplateStatus'
+
+    MaintenanceTemplateUpdate:
+      type: object
+      description: >-
+        Partial update of a template header. Scope fields are immutable; omitted fields are unchanged.
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          description: New human-readable name.
+        version:
+          type: integer
+          minimum: 1
+          description: New version; issued plans keep their frozen snapshot and are not affected.
+        valid_from:
+          type: string
+          format: date
+          description: New first valid date.
+        valid_to:
+          type: [string, 'null']
+          format: date
+          description: New last valid date, or `null` to open the interval.
+        status:
+          description: New lifecycle state.
+          allOf:
+            - $ref: '#/components/schemas/TemplateStatus'
+
+    MaintenanceTemplatePage:
+      description: A cursor-paginated page of maintenance templates.
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              description: Templates in `name`, then `version` descending order, each with its ordered works.
+              items:
+                $ref: '#/components/schemas/MaintenanceTemplate'
+
+    NormativeRule:
+      type: object
+      description: >-
+        One immutable version of a normative rule that decides whether and when a work applies. Rules
+        are versioned rather than deleted; an issued plan keeps the versions it captured.
+      required: [id, scope_kind, scope_id, rule_kind, expression, period_days, valid_from, valid_to, version, created_at, updated_at]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Stable UUID of this rule version.
+        scope_kind:
+          description: Whether the rule is scoped to a template or to an equipment model.
+          allOf:
+            - $ref: '#/components/schemas/RuleScopeKind'
+        scope_id:
+          type: string
+          format: uuid
+          description: Template UUID when `scope_kind=template`, classifier-entry UUID when `scope_kind=model`.
+        rule_kind:
+          description: Kind of applicability rule.
+          allOf:
+            - $ref: '#/components/schemas/RuleKind'
+        expression:
+          type: string
+          maxLength: 4000
+          description: >-
+            Rule expression evaluated by the normative-rule engine. The grammar is owned by the engine;
+            this contract treats the string as opaque but requires it to be non-empty and parseable.
+        period_days:
+          type: [integer, 'null']
+          minimum: 1
+          description: Period in days for a `periodicity` rule; `null` for other rule kinds.
+        valid_from:
+          type: string
+          format: date
+          description: First date on which this rule version is in force.
+        valid_to:
+          type: [string, 'null']
+          format: date
+          description: Last date on which this rule version is in force, or `null` for open-ended validity.
+        version:
+          type: integer
+          minimum: 1
+          description: Monotonic version of the rule for its scope and kind.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the rule version was created.
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the rule version was last changed.
+
+    NormativeRuleCreate:
+      type: object
+      description: Request body for creating a normative rule version.
+      required: [scope_kind, scope_id, rule_kind, expression, valid_from, version]
+      additionalProperties: false
+      properties:
+        scope_kind:
+          description: Scope kind of the new rule.
+          allOf:
+            - $ref: '#/components/schemas/RuleScopeKind'
+        scope_id:
+          type: string
+          format: uuid
+          description: Template or classifier entry the rule applies to, matching `scope_kind`.
+        rule_kind:
+          description: Kind of rule to create.
+          allOf:
+            - $ref: '#/components/schemas/RuleKind'
+        expression:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          description: Parseable rule expression.
+        period_days:
+          type: [integer, 'null']
+          minimum: 1
+          description: Required for `periodicity`; must be `null` or omitted for other kinds.
+        valid_from:
+          type: string
+          format: date
+          description: First date on which the rule is in force.
+        valid_to:
+          type: [string, 'null']
+          format: date
+          description: Last date, or `null`/omitted for open-ended validity.
+        version:
+          type: integer
+          minimum: 1
+          description: Version number for this scope and kind.
+
+    NormativeRuleUpdate:
+      type: object
+      description: >-
+        Partial update of a rule version. Scope fields are immutable; omitted fields are unchanged.
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        expression:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          description: New parseable rule expression.
+        period_days:
+          type: [integer, 'null']
+          minimum: 1
+          description: New period for a periodicity rule, or `null` to clear it for another kind.
+        valid_from:
+          type: string
+          format: date
+          description: New first valid date.
+        valid_to:
+          type: [string, 'null']
+          format: date
+          description: New last valid date, or `null` to open the interval.
+        version:
+          type: integer
+          minimum: 1
+          description: New version number; a stale value returns `409`.
+
+    NormativeRulePage:
+      description: A cursor-paginated page of normative rules.
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              description: Rules ordered by `scope_kind`, `scope_id`, `rule_kind`, then `version` descending.
+              items:
+                $ref: '#/components/schemas/NormativeRule'
+
+    ParameterDefinition:
+      type: object
+      description: >-
+        A monitored parameter declared for one subclass of ТОР, with its unit and value type. The
+        composition of parameters per subclass is configuration data.
+      required: [id, classifier_id, code, name, unit, value_type, is_required, created_at, updated_at]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Stable UUID of the parameter definition.
+        classifier_id:
+          type: string
+          format: uuid
+          description: Classifier entry (subclass) that owns this parameter.
+        code:
+          type: string
+          maxLength: 64
+          description: Code unique within the owning classifier entry.
+        name:
+          type: string
+          maxLength: 255
+          description: Human-readable parameter name.
+        unit:
+          type: string
+          maxLength: 32
+          description: Unit of measure, for example `°C`, `мм` or `бар`; empty for dimensionless, boolean or enum parameters.
+        value_type:
+          description: Declared type of the parameter.
+          allOf:
+            - $ref: '#/components/schemas/ParameterValueType'
+        is_required:
+          type: boolean
+          description: Whether a value must be present in an applicable control operation.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the parameter was declared.
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the parameter was last changed.
+
+    ParameterDefinitionCreate:
+      type: object
+      description: Request body for declaring a monitored parameter.
+      required: [classifier_id, code, name, unit, value_type]
+      additionalProperties: false
+      properties:
+        classifier_id:
+          type: string
+          format: uuid
+          description: Subclass the parameter belongs to.
+        code:
+          type: string
+          maxLength: 64
+          description: Unique code within the subclass.
+        name:
+          type: string
+          maxLength: 255
+          description: Human-readable parameter name.
+        unit:
+          type: string
+          maxLength: 32
+          description: Unit of measure; empty string when dimensionless.
+        value_type:
+          description: Declared type of the parameter.
+          allOf:
+            - $ref: '#/components/schemas/ParameterValueType'
+        is_required:
+          type: boolean
+          default: false
+          description: Whether values are mandatory; defaults to `false`.
+
+    ParameterDefinitionUpdate:
+      type: object
+      description: Partial update of a parameter definition; omitted fields are unchanged.
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          maxLength: 64
+          description: New unique code within the subclass.
+        name:
+          type: string
+          maxLength: 255
+          description: New human-readable name.
+        unit:
+          type: string
+          maxLength: 32
+          description: New unit of measure.
+        value_type:
+          description: New value type; rejected with `422` when readings already exist.
+          allOf:
+            - $ref: '#/components/schemas/ParameterValueType'
+        is_required:
+          type: boolean
+          description: New required flag.
+
+    ParameterDefinitionPage:
+      description: A cursor-paginated page of parameter definitions.
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              description: Parameter definitions in `code` order.
+              items:
+                $ref: '#/components/schemas/ParameterDefinition'
+
+    ParameterConstraint:
+      type: object
+      description: >-
+        A permitted-value constraint declared for a parameter. A parameter may carry at most one
+        constraint of each kind; an absent constraint is represented by the absence of a row.
+      required: [id, parameter_def_id, kind, min_value, max_value, enum_values, tolerance, created_at, updated_at]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Stable UUID of the constraint.
+        parameter_def_id:
+          type: string
+          format: uuid
+          description: Parameter definition this constraint belongs to.
+        kind:
+          description: Kind of permitted-value constraint.
+          allOf:
+            - $ref: '#/components/schemas/ConstraintKind'
+        min_value:
+          type: [number, 'null']
+          description: Inclusive lower bound for a `range` constraint; `null` for other kinds or an open lower bound.
+        max_value:
+          type: [number, 'null']
+          description: Inclusive upper bound for a `range` constraint; `null` for other kinds or an open upper bound.
+        enum_values:
+          type: [array, 'null']
+          minItems: 1
+          items:
+            type: string
+            maxLength: 128
+          description: Permitted values for an `enum_set` constraint; `null` for other kinds.
+        tolerance:
+          type: [number, 'null']
+          minimum: 0
+          description: Absolute tolerance around the nominal value for a `tolerance` constraint; `null` for other kinds.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the constraint was declared.
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the constraint was last changed.
+
+    ParameterConstraintCreate:
+      type: object
+      description: Request body for declaring a parameter constraint.
+      required: [kind]
+      additionalProperties: false
+      properties:
+        kind:
+          description: Kind of constraint to declare.
+          allOf:
+            - $ref: '#/components/schemas/ConstraintKind'
+        min_value:
+          type: [number, 'null']
+          description: Inclusive lower bound; required for a bounded `range`.
+        max_value:
+          type: [number, 'null']
+          description: Inclusive upper bound; required for a bounded `range`.
+        enum_values:
+          type: [array, 'null']
+          minItems: 1
+          items:
+            type: string
+            maxLength: 128
+          description: Non-empty permitted value set; required for `enum_set`.
+        tolerance:
+          type: [number, 'null']
+          minimum: 0
+          description: Non-negative absolute tolerance; required for `tolerance`.
+
+    ParameterConstraintPage:
+      description: A cursor-paginated page of parameter constraints.
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              description: Constraints of one parameter ordered by `kind`.
+              items:
+                $ref: '#/components/schemas/ParameterConstraint'
+
+    ParameterReading:
+      type: object
+      description: >-
+        One measured parameter value recorded against an equipment instance, with timestamp, source and
+        the computed tolerance outcome. Readings are immutable.
+      required: [id, instance_id, parameter_def_id, value_num, value_text, value_bool, measured_at, source, in_tolerance, created_at]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Stable UUID of the reading.
+        instance_id:
+          type: string
+          format: uuid
+          description: Equipment instance the value was measured on.
+        parameter_def_id:
+          type: string
+          format: uuid
+          description: Parameter definition that gives the value its meaning and constraint.
+        value_num:
+          type: [number, 'null']
+          description: Numeric value, present only for a `numeric` parameter.
+        value_text:
+          type: [string, 'null']
+          maxLength: 255
+          description: Text or enumeration value, present only for an `enum` parameter.
+        value_bool:
+          type: [boolean, 'null']
+          description: Boolean value, present only for a `boolean` parameter.
+        measured_at:
+          type: string
+          format: date-time
+          description: RFC 3339 timestamp at which the value was measured.
+        source:
+          description: Provenance of the measurement.
+          allOf:
+            - $ref: '#/components/schemas/ReadingSource'
+        in_tolerance:
+          type: boolean
+          readOnly: true
+          description: >-
+            Computed at write time. `false` when a declared range or tolerance is violated; `true`
+            when the value passes or when no constraint is declared. An absent constraint is therefore
+            not silently presented as a passing check without the constraint list.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the reading was stored.
+
+    ParameterReadingCreate:
+      type: object
+      description: >-
+        Request body for recording a reading. Exactly one of `value_num`, `value_text` or `value_bool`
+        is required and must match the parameter's declared `value_type`.
+      required: [parameter_def_id, measured_at, source]
+      additionalProperties: false
+      properties:
+        parameter_def_id:
+          type: string
+          format: uuid
+          description: Parameter definition being measured.
+        value_num:
+          type: [number, 'null']
+          description: Numeric value; required when the parameter is `numeric`.
+        value_text:
+          type: [string, 'null']
+          maxLength: 255
+          description: Text or enumeration value; required when the parameter is `enum`.
+        value_bool:
+          type: [boolean, 'null']
+          description: Boolean value; required when the parameter is `boolean`.
+        measured_at:
+          type: string
+          format: date-time
+          description: RFC 3339 timestamp at which the value was measured.
+        source:
+          description: Provenance of the measurement.
+          allOf:
+            - $ref: '#/components/schemas/ReadingSource'
+
+    ParameterReadingPage:
+      description: A cursor-paginated page of parameter readings, newest first.
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              description: Readings ordered by `measured_at` descending, then `id`.
+              items:
+                $ref: '#/components/schemas/ParameterReading'
+
+    FaultType:
+      type: object
+      description: One entry of the fault classification, usable when linking a detected fault to an instance.
+      required: [id, code, name, description, is_active, created_at, updated_at]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Stable UUID of the fault type.
+        code:
+          type: string
+          maxLength: 64
+          description: Unique fault-type code.
+        name:
+          type: string
+          maxLength: 255
+          description: Human-readable fault name.
+        description:
+          type: [string, 'null']
+          maxLength: 2000
+          description: Optional diagnostic description of the fault.
+        is_active:
+          type: boolean
+          description: Whether the fault type may be used for new fault records.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the fault type was created.
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the fault type was last changed.
+
+    FaultTypeCreate:
+      type: object
+      description: Request body for creating a fault type.
+      required: [code, name]
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          maxLength: 64
+          description: Unique fault-type code.
+        name:
+          type: string
+          maxLength: 255
+          description: Human-readable fault name.
+        description:
+          type: [string, 'null']
+          maxLength: 2000
+          description: Optional diagnostic description.
+        is_active:
+          type: boolean
+          default: true
+          description: Initial active flag; defaults to `true`.
+
+    FaultTypePage:
+      description: A cursor-paginated page of fault types.
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              description: Fault types in `code` order.
+              items:
+                $ref: '#/components/schemas/FaultType'
+
+    InstanceFault:
+      type: object
+      description: >-
+        A detected fault linked to one equipment instance, optionally linked to the work type that
+        repairs it. Fault records form part of the instance's maintenance history.
+      required: [id, instance_id, fault_type_id, detected_at, work_type_id, note, created_at, updated_at]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Stable UUID of the fault record.
+        instance_id:
+          type: string
+          format: uuid
+          description: Equipment instance on which the fault was detected.
+        fault_type_id:
+          type: string
+          format: uuid
+          description: Fault classification entry describing the fault.
+        detected_at:
+          type: string
+          format: date-time
+          description: RFC 3339 timestamp at which the fault was detected.
+        work_type_id:
+          type: [string, 'null']
+          format: uuid
+          description: Work type expected to repair the fault, or `null` if not yet classified.
+        note:
+          type: [string, 'null']
+          maxLength: 2000
+          description: Free-text note recorded with the fault.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the fault record was created.
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the fault record was last changed.
+
+    InstanceFaultCreate:
+      type: object
+      description: Request body for recording a fault against an instance.
+      required: [fault_type_id, detected_at]
+      additionalProperties: false
+      properties:
+        fault_type_id:
+          type: string
+          format: uuid
+          description: Active fault classification entry.
+        detected_at:
+          type: string
+          format: date-time
+          description: RFC 3339 timestamp at which the fault was detected.
+        work_type_id:
+          type: [string, 'null']
+          format: uuid
+          description: Optional work type expected to repair the fault.
+        note:
+          type: [string, 'null']
+          maxLength: 2000
+          description: Optional free-text note.
+
+    InstanceFaultPage:
+      description: A cursor-paginated page of instance faults, newest first.
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              description: Faults ordered by `detected_at` descending, then `id`.
+              items:
+                $ref: '#/components/schemas/InstanceFault'
+
+    TemplateVersionRef:
+      type: object
+      description: One template version captured in a plan's normative snapshot.
+      required: [template_id, version]
+      additionalProperties: false
+      properties:
+        template_id:
+          type: string
+          format: uuid
+          description: Template that participated in plan generation.
+        version:
+          type: integer
+          minimum: 1
+          description: Template version in force when the plan was issued.
+
+    RuleVersionRef:
+      type: object
+      description: One normative rule version captured in a plan's normative snapshot.
+      required: [rule_id, version]
+      additionalProperties: false
+      properties:
+        rule_id:
+          type: string
+          format: uuid
+          description: Rule version that participated in plan generation.
+        version:
+          type: integer
+          minimum: 1
+          description: Rule version number in force when the plan was issued.
+
+    NormativeSnapshot:
+      type: object
+      description: >-
+        Frozen evidence of the normative state used to generate a plan. Captured atomically at issue
+        time; later template or rule edits cannot alter it.
+      required: [captured_at, template_versions, rule_versions]
+      additionalProperties: false
+      properties:
+        captured_at:
+          type: string
+          format: date-time
+          description: RFC 3339 timestamp at which the snapshot was captured.
+        template_versions:
+          type: array
+          description: Template versions that produced the plan's normative works.
+          items:
+            $ref: '#/components/schemas/TemplateVersionRef'
+        rule_versions:
+          type: array
+          description: Normative rule versions evaluated when the plan was generated.
+          items:
+            $ref: '#/components/schemas/RuleVersionRef'
+
+    MaintenancePlan:
+      type: object
+      description: >-
+        A maintenance plan for one equipment instance and one period. It moves from `draft` to `issued`
+        (normative snapshot frozen) to `closed` (immutable).
+      required: [id, instance_id, period_start, period_end, state, issued_at, closed_at, normative_snapshot, work_count, created_by, created_at, updated_at]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Stable UUID of the maintenance plan.
+        instance_id:
+          type: string
+          format: uuid
+          description: Equipment instance the plan belongs to.
+        period_start:
+          type: string
+          format: date
+          description: Inclusive first date of the planning period.
+        period_end:
+          type: string
+          format: date
+          description: Inclusive last date of the planning period.
+        state:
+          description: Current lifecycle state of the plan.
+          allOf:
+            - $ref: '#/components/schemas/PlanState'
+        issued_at:
+          type: [string, 'null']
+          format: date-time
+          description: RFC 3339 timestamp when the plan was issued, or `null` while it is a draft.
+        closed_at:
+          type: [string, 'null']
+          format: date-time
+          description: RFC 3339 timestamp when the plan was closed, or `null` until closure.
+        normative_snapshot:
+          description: Frozen normative state; `null` while the plan is a draft and populated at issue time.
+          oneOf:
+            - $ref: '#/components/schemas/NormativeSnapshot'
+            - type: 'null'
+        work_count:
+          type: integer
+          minimum: 0
+          description: Total number of plan works, including emergency works.
+        created_by:
+          type: string
+          format: uuid
+          description: User who generated the plan.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the plan was generated.
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the plan was last changed.
+
+    MaintenancePlanCreate:
+      type: object
+      description: Request body for generating a draft maintenance plan.
+      required: [instance_id, period_start, period_end]
+      additionalProperties: false
+      properties:
+        instance_id:
+          type: string
+          format: uuid
+          description: Equipment instance to plan for.
+        period_start:
+          type: string
+          format: date
+          description: Inclusive first date of the period.
+        period_end:
+          type: string
+          format: date
+          description: Inclusive last date of the period; must not be before `period_start`.
+
+    PlannedResource:
+      type: object
+      description: A resource snapshot copied into a plan work from the normative template at generation time.
+      required: [resource_type_id, quantity, unit]
+      additionalProperties: false
+      properties:
+        resource_type_id:
+          type: string
+          format: uuid
+          description: Seeded resource type required by the work.
+        quantity:
+          type: number
+          exclusiveMinimum: 0
+          description: Planned quantity, greater than zero.
+        unit:
+          type: string
+          maxLength: 32
+          description: Unit of measure for the planned quantity.
+
+    ResourceConsumption:
+      type: object
+      description: Actual quantity of one resource consumed while executing a plan work.
+      required: [resource_type_id, quantity, unit]
+      additionalProperties: false
+      properties:
+        resource_type_id:
+          type: string
+          format: uuid
+          description: Seeded resource type actually consumed.
+        quantity:
+          type: number
+          minimum: 0
+          description: Consumed quantity, zero or greater.
+        unit:
+          type: string
+          maxLength: 32
+          description: Unit of measure for the consumed quantity.
+
+    PlanWork:
+      type: object
+      description: >-
+        One work item of a maintenance plan. Normative items reference the template work that produced
+        them; emergency items have null template links and `is_emergency=true`.
+      required: [id, plan_id, template_id, template_work_id, work_type_id, sequence, due_date, status, deviation_reason, is_emergency, executed_at, performer_user_ids, required_resources, resource_consumption, created_at, updated_at]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Stable UUID of the plan work.
+        plan_id:
+          type: string
+          format: uuid
+          description: Plan this work belongs to.
+        template_id:
+          type: [string, 'null']
+          format: uuid
+          description: Template that produced the work; `null` for an emergency work.
+        template_work_id:
+          type: [string, 'null']
+          format: uuid
+          description: Template work that produced the item; `null` for an emergency work.
+        work_type_id:
+          type: string
+          format: uuid
+          description: Work-type classifier entry describing the work.
+        sequence:
+          type: integer
+          minimum: 1
+          description: 1-based position of the work inside the plan.
+        due_date:
+          type: [string, 'null']
+          format: date
+          description: Planned due date, or `null` when the normative rule yields only an interval.
+        status:
+          description: Current status of the work item.
+          allOf:
+            - $ref: '#/components/schemas/PlanWorkStatus'
+        deviation_reason:
+          type: [string, 'null']
+          maxLength: 2000
+          description: Reason recorded for a deferred or cancelled work, or `null` when there is no deviation.
+        is_emergency:
+          type: boolean
+          description: Set to `true` when the work was added outside the normative base as an unplanned repair.
+        executed_at:
+          type: [string, 'null']
+          format: date-time
+          description: RFC 3339 timestamp of actual execution, or `null` until execution is recorded.
+        performer_user_ids:
+          type: array
+          description: Users who performed the work; empty until execution is recorded.
+          items:
+            type: string
+            format: uuid
+        required_resources:
+          type: array
+          description: Resource requirements snapshot for this work; may be empty.
+          items:
+            $ref: '#/components/schemas/PlannedResource'
+        resource_consumption:
+          type: array
+          description: Actual resource consumption recorded at execution; empty until execution.
+          items:
+            $ref: '#/components/schemas/ResourceConsumption'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the work item was created.
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the work item was last changed.
+
+    PlanWorkUpdate:
+      type: object
+      description: >-
+        Partial update of a plan work. Setting a deferral or cancellation requires a deviation reason;
+        completion is recorded through the execution endpoint instead.
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        status:
+          description: New status; `deferred` and `cancelled` require `deviation_reason`.
+          allOf:
+            - $ref: '#/components/schemas/PlanWorkStatus'
+        deviation_reason:
+          type: [string, 'null']
+          maxLength: 2000
+          description: Non-empty reason when the work is deferred or cancelled; may be `null` otherwise.
+        due_date:
+          type: [string, 'null']
+          format: date
+          description: New due date, or `null` to clear it.
+
+    EmergencyPlanWorkCreate:
+      type: object
+      description: Request body for adding an unplanned emergency work without touching the template.
+      required: [work_type_id]
+      additionalProperties: false
+      properties:
+        work_type_id:
+          type: string
+          format: uuid
+          description: Work type of the emergency repair.
+        due_date:
+          type: [string, 'null']
+          format: date
+          description: Optional due date for the emergency work.
+        deviation_reason:
+          type: [string, 'null']
+          maxLength: 2000
+          description: Optional explanation of why the work was not in the normative plan.
+
+    WorkExecutionCreate:
+      type: object
+      description: Request body recording the actual execution of a plan work.
+      required: [executed_at, performer_user_ids, resource_consumption]
+      additionalProperties: false
+      properties:
+        executed_at:
+          type: string
+          format: date-time
+          description: RFC 3339 timestamp at which the work was actually performed.
+        performer_user_ids:
+          type: array
+          minItems: 1
+          description: Users who performed the work; at least one is required.
+          items:
+            type: string
+            format: uuid
+        resource_consumption:
+          type: array
+          description: Actual resources consumed; may be empty when only labour was recorded.
+          items:
+            $ref: '#/components/schemas/ResourceConsumption'
+
+    WorkExecution:
+      type: object
+      description: The recorded execution facts of one plan work, kept as a separate immutable record.
+      required: [id, plan_work_id, executed_at, performer_user_ids, resource_consumption, recorded_by, created_at]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Stable UUID of the execution record.
+        plan_work_id:
+          type: string
+          format: uuid
+          description: Plan work whose execution was recorded.
+        executed_at:
+          type: string
+          format: date-time
+          description: RFC 3339 timestamp at which the work was performed.
+        performer_user_ids:
+          type: array
+          description: Users who performed the work, at least one.
+          items:
+            type: string
+            format: uuid
+        resource_consumption:
+          type: array
+          description: Actual resources consumed during execution.
+          items:
+            $ref: '#/components/schemas/ResourceConsumption'
+        recorded_by:
+          type: string
+          format: uuid
+          description: User who recorded the execution facts.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the execution record was stored.
+
+    MaintenancePlanPage:
+      description: A cursor-paginated page of maintenance plans.
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              description: Plans ordered by `period_start` descending, then `id`.
+              items:
+                $ref: '#/components/schemas/MaintenancePlan'
+
+    PlanWorkPage:
+      description: A cursor-paginated page of plan works in `sequence` order.
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              description: Plan works ordered by `sequence` ascending, then `id`.
+              items:
+                $ref: '#/components/schemas/PlanWork'
+
+    OrgRole:
+      type: object
+      description: >-
+        A configured organization role. `code` comes from the fixed system-role vocabulary; `name` and
+        `description` are run-time configuration.
+      required: [id, code, name, description, is_active, created_at, updated_at]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Stable UUID of the organization role.
+        code:
+          description: Fixed system role code.
+          allOf:
+            - $ref: '#/components/schemas/RoleCode'
+        name:
+          type: string
+          maxLength: 255
+          description: Human-readable role name, editable without code changes.
+        description:
+          type: [string, 'null']
+          maxLength: 2000
+          description: Optional explanation of the role's responsibilities.
+        is_active:
+          type: boolean
+          description: Whether the role may receive new assignments.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the role was created.
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the role was last changed.
+
+    OrgRoleCreate:
+      type: object
+      description: Request body for defining an organization role.
+      required: [code, name]
+      additionalProperties: false
+      properties:
+        code:
+          description: Fixed system role code to define.
+          allOf:
+            - $ref: '#/components/schemas/RoleCode'
+        name:
+          type: string
+          maxLength: 255
+          description: Human-readable role name.
+        description:
+          type: [string, 'null']
+          maxLength: 2000
+          description: Optional responsibility description.
+        is_active:
+          type: boolean
+          default: true
+          description: Initial active flag; defaults to `true`.
+
+    OrgRolePage:
+      description: A cursor-paginated page of organization roles.
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              description: Roles in `code` order.
+              items:
+                $ref: '#/components/schemas/OrgRole'
+
+    RoleConstraint:
+      type: object
+      description: >-
+        A constraint on who may hold a role in a scope. Constraints are configuration data evaluated on
+        every role assignment.
+      required: [id, role_id, scope_kind, scope_id, expression, created_at, updated_at]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Stable UUID of the constraint.
+        role_id:
+          type: string
+          format: uuid
+          description: Role the constraint belongs to.
+        scope_kind:
+          description: Kind of scope the constraint applies to.
+          allOf:
+            - $ref: '#/components/schemas/RoleScopeKind'
+        scope_id:
+          type: string
+          format: uuid
+          description: Identifier of the work class, equipment item or storage system in scope.
+        expression:
+          type: string
+          maxLength: 4000
+          description: >-
+            Constraint expression evaluated against the candidate user and scope. The grammar is owned
+            by the organization-rule engine; the string must be non-empty and parseable.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the constraint was created.
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the constraint was last changed.
+
+    RoleConstraintCreate:
+      type: object
+      description: Request body for declaring a role constraint.
+      required: [role_id, scope_kind, scope_id, expression]
+      additionalProperties: false
+      properties:
+        role_id:
+          type: string
+          format: uuid
+          description: Role the constraint limits.
+        scope_kind:
+          description: Kind of scope the constraint applies to.
+          allOf:
+            - $ref: '#/components/schemas/RoleScopeKind'
+        scope_id:
+          type: string
+          format: uuid
+          description: Identifier of the scoped work class, equipment item or storage system.
+        expression:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          description: Parseable constraint expression.
+
+    RoleConstraintPage:
+      description: A cursor-paginated page of role constraints.
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              description: Constraints ordered by `role_id`, `scope_kind`, then `id`.
+              items:
+                $ref: '#/components/schemas/RoleConstraint'
+
+    RoleAssignment:
+      type: object
+      description: >-
+        An assignment of a performer to a role in a scope for a validity interval. The assignment is
+        stored only if every declared role constraint evaluates to true.
+      required: [id, role_id, user_id, scope_kind, scope_id, valid_from, valid_to, created_at, updated_at]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Stable UUID of the role assignment.
+        role_id:
+          type: string
+          format: uuid
+          description: Role assigned to the performer.
+        user_id:
+          type: string
+          format: uuid
+          description: Performer (application user) receiving the role.
+        scope_kind:
+          description: Kind of scope in which the role is held.
+          allOf:
+            - $ref: '#/components/schemas/RoleScopeKind'
+        scope_id:
+          type: string
+          format: uuid
+          description: Identifier of the work class, equipment item or storage system in scope.
+        valid_from:
+          type: string
+          format: date
+          description: First date on which the assignment is valid.
+        valid_to:
+          type: [string, 'null']
+          format: date
+          description: Last date on which the assignment is valid, or `null` for open-ended validity.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the assignment was created.
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the assignment was last changed.
+
+    RoleAssignmentCreate:
+      type: object
+      description: Request body for assigning a performer to a role in a scope.
+      required: [role_id, user_id, scope_kind, scope_id, valid_from]
+      additionalProperties: false
+      properties:
+        role_id:
+          type: string
+          format: uuid
+          description: Role to assign.
+        user_id:
+          type: string
+          format: uuid
+          description: Performer receiving the role.
+        scope_kind:
+          description: Kind of scope in which the role is held.
+          allOf:
+            - $ref: '#/components/schemas/RoleScopeKind'
+        scope_id:
+          type: string
+          format: uuid
+          description: Identifier of the scoped work class, equipment item or storage system.
+        valid_from:
+          type: string
+          format: date
+          description: First date on which the assignment is valid.
+        valid_to:
+          type: [string, 'null']
+          format: date
+          description: Last date, or `null`/omitted for open-ended validity.
+
+    RoleAssignmentPage:
+      description: A cursor-paginated page of role assignments.
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              description: Assignments ordered by `valid_from` descending, then `id`.
+              items:
+                $ref: '#/components/schemas/RoleAssignment'
+
+    OrgVariant:
+      type: object
+      description: >-
+        A named configuration of the organization model. Exactly one variant is active; activating
+        another switches role and constraint evaluation for the deployment.
+      required: [id, code, name, description, is_active, activated_at, created_at, updated_at]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Stable UUID of the organization variant.
+        code:
+          type: string
+          maxLength: 64
+          description: Unique variant code used in configuration and operations.
+        name:
+          type: string
+          maxLength: 255
+          description: Human-readable variant name.
+        description:
+          type: [string, 'null']
+          maxLength: 2000
+          description: Optional description of when this variant is appropriate.
+        is_active:
+          type: boolean
+          description: Whether this is the currently active organization variant.
+        activated_at:
+          type: [string, 'null']
+          format: date-time
+          description: RFC 3339 timestamp when the variant was last activated, or `null` if never activated.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the variant was created.
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: RFC 3339 UTC timestamp when the variant was last changed.
+
+    OrgVariantCreate:
+      type: object
+      description: Request body for creating an organization variant.
+      required: [code, name]
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          maxLength: 64
+          description: Unique variant code.
+        name:
+          type: string
+          maxLength: 255
+          description: Human-readable variant name.
+        description:
+          type: [string, 'null']
+          maxLength: 2000
+          description: Optional description of the variant.
+
+    OrgVariantPage:
+      description: A cursor-paginated page of organization variants.
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              description: Variants in `code` order.
+              items:
+                $ref: '#/components/schemas/OrgVariant'
+
+    AuditEntry:
+      type: object
+      description: >-
+        One immutable audit record for a change to normative or configuration data. The before and
+        after images are stored as JSON so a reviewer can reconstruct the change.
+      required: [id, entity, entity_id, action, actor_user_id, actor_email, occurred_at, before, after]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Stable UUID of the audit record.
+        entity:
+          type: string
+          maxLength: 64
+          description: Logical entity name, for example `maintenance_template`, `normative_rule` or `role_assignment`.
+        entity_id:
+          type: string
+          format: uuid
+          description: Identifier of the changed entity.
+        action:
+          description: Kind of change captured.
+          allOf:
+            - $ref: '#/components/schemas/AuditAction'
+        actor_user_id:
+          type: string
+          format: uuid
+          description: User who performed the change.
+        actor_email:
+          type: string
+          format: email
+          maxLength: 320
+          description: Email of the actor at the time of the change, denormalized for audit readability.
+        occurred_at:
+          type: string
+          format: date-time
+          description: RFC 3339 timestamp at which the change was committed.
+        before:
+          type: [object, 'null']
+          additionalProperties: true
+          description: JSON image of the entity before the change, or `null` for a creation.
+        after:
+          type: [object, 'null']
+          additionalProperties: true
+          description: JSON image of the entity after the change, or `null` for a deletion.
+
+    AuditEntryPage:
+      description: A cursor-paginated page of audit records, newest first.
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              description: Audit records ordered by `occurred_at` descending, then `id`.
+              items:
+                $ref: '#/components/schemas/AuditEntry'
+
+    UserSummary:
+      type: object
+      description: Minimal authenticated-user projection returned with a session.
+      required: [id, email, display_name, roles]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: User identifier.
+        email:
+          type: string
+          format: email
+          maxLength: 320
+          description: Account email used for sign-in.
+        display_name:
+          type: string
+          maxLength: 255
+          description: Human-readable name shown in the interface.
+        roles:
+          type: array
+          minItems: 1
+          description: Effective system roles held by the user.
+          items:
+            $ref: '#/components/schemas/RoleCode'
+
+    Session:
+      type: object
+      description: The authenticated session returned after login and by `GET /auth/session`.
+      required: [user, expires_at, active_org_variant_id]
+      additionalProperties: false
+      properties:
+        user:
+          description: Authenticated user and effective roles.
+          allOf:
+            - $ref: '#/components/schemas/UserSummary'
+        expires_at:
+          type: string
+          format: date-time
+          description: RFC 3339 timestamp at which the server-side session expires.
+        active_org_variant_id:
+          type: [string, 'null']
+          format: uuid
+          description: Organization variant currently in force, or `null` when no variant is active.
+
+    LoginRequest:
+      type: object
+      description: Credentials submitted to start a session.
+      required: [email, password]
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 320
+          description: Account email.
+        password:
+          type: string
+          minLength: 1
+          maxLength: 256
+          writeOnly: true
+          description: Plaintext password for verification; never logged or echoed in a response.
+
+
+
+
