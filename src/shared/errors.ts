@@ -108,3 +108,15 @@ export function toErrorResponse(error: unknown): { status: number; body: ErrorEn
     },
   };
 }
+
+/**
+ * Text to show the person who submitted a form.
+ *
+ * Only `AppError` carries a message written for humans; anything else may be a driver
+ * message or a stack fragment, so it degrades to the caller's fallback sentence
+ * (constitution, Principle I). The API keeps using `toErrorResponse`, which applies the
+ * same rule for machine clients.
+ */
+export function userMessage(error: unknown, fallback: string): string {
+  return error instanceof AppError ? error.message : fallback;
+}

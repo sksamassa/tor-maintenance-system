@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 import { requireRole } from "@/auth/require-role";
 import { createRoleAssignmentSchema, createRoleConstraintSchema } from "@/domain/org/schemas";
-import { ValidationError } from "@/shared/errors";
+import { userMessage } from "@/shared/errors";
 import { createAssignment, createConstraint, deleteConstraint } from "@/domain/org/service";
 
 /**
@@ -18,12 +18,6 @@ import { createAssignment, createConstraint, deleteConstraint } from "@/domain/o
 
 const ROLES_PATH = "/settings/roles";
 
-function failMessage(error: unknown): string {
-  if (error instanceof ValidationError) {
-    return error.message;
-  }
-  return "Операция отклонена";
-}
 
 export async function createConstraintAction(formData: FormData): Promise<void> {
   await requireRole("admin", "methodologist");
@@ -43,7 +37,7 @@ export async function createConstraintAction(formData: FormData): Promise<void> 
   try {
     await createConstraint(parsed.data);
   } catch (error) {
-    redirect(`${ROLES_PATH}?error=${encodeURIComponent(failMessage(error))}`);
+    redirect(`${ROLES_PATH}?error=${encodeURIComponent(userMessage(error, "Операция отклонена"))}`);
   }
 
   revalidatePath(ROLES_PATH);
@@ -82,7 +76,7 @@ export async function assignRoleAction(formData: FormData): Promise<void> {
     await createAssignment(parsed.data);
   } catch (error) {
     // The validator names the constraint, so the administrator learns the reason.
-    redirect(`${ROLES_PATH}?error=${encodeURIComponent(failMessage(error))}`);
+    redirect(`${ROLES_PATH}?error=${encodeURIComponent(userMessage(error, "Операция отклонена"))}`);
   }
 
   revalidatePath(ROLES_PATH);

@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { requireRole } from "@/auth/require-role";
 import { addResourceSchema, appendTemplateWorkSchema } from "@/domain/normative/schemas";
 import { addTemplateWorkResource, appendTemplateWork } from "@/domain/normative/service";
+import { userMessage } from "@/shared/errors";
 
 /**
  * Append a work to a template from the UI.
@@ -47,9 +48,9 @@ export async function appendWorkAction(formData: FormData): Promise<void> {
 
   try {
     await appendTemplateWork({ actorId: actor.id, templateId, ...parsed.data });
-  } catch {
+  } catch (error) {
     // Retired templates and unknown work types are refusals, not crashes.
-    redirect("/templates?error=rejected");
+    redirect(`/templates?error=${encodeURIComponent(userMessage(error, "Операция отклонена"))}`);
   }
 
   revalidatePath("/templates");
@@ -81,8 +82,8 @@ export async function addResourceAction(formData: FormData): Promise<void> {
 
   try {
     await addTemplateWorkResource({ actorId: actor.id, templateWorkId, ...parsed.data });
-  } catch {
-    redirect("/templates?error=rejected");
+  } catch (error) {
+    redirect(`/templates?error=${encodeURIComponent(userMessage(error, "Операция отклонена"))}`);
   }
 
   revalidatePath("/templates");

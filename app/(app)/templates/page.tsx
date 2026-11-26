@@ -287,7 +287,7 @@ export default async function TemplatesPage({
 }) {
   const actor = await requireAuth();
   const params = await searchParams;
-  const notice = params.error ? messages[params.error] : params.created ? messages.created : null;
+  const notice = params.error ? (messages[params.error] ?? params.error) : params.created ? messages.created : null;
   const canWrite = actor.roles.some((role) => role === "admin" || role === "methodologist");
 
   const models = await listEquipmentModels();

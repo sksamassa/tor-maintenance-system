@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { requireRole } from "@/auth/require-role";
 import { createPlanSchema } from "@/domain/planning/schemas";
 import { createPlan, issuePlan, recordExecution } from "@/domain/planning/service";
+import { userMessage } from "@/shared/errors";
 
 /**
  * Generate a maintenance plan and issue it.
@@ -27,11 +28,18 @@ export async function generatePlanAction(formData: FormData): Promise<void> {
     redirect("/plans?error=invalid");
   }
 
+  // Creating and issuing are separate steps: `issue_plan` resolves the applicable works
+  // and freezes them. If issuing fails after creation succeeded, a draft plan remains —
+  // so the identifier is carried into the error message instead of being swallowed.
+  let created: { id: number } | undefined;
+
   try {
-    const plan = await createPlan({ actorId: actor.id, ...parsed.data });
-    await issuePlan(actor.id, plan.id);
-  } catch {
-    redirect("/plans?error=rejected");
+    created = await createPlan({ actorId: actor.id, ...parsed.data });
+    await issuePlan(actor.id, created.id);
+  } catch (error) {
+    const message = userMessage(error, "Операция отклонена");
+    const draft = created ? `&draft=${created.id}` : "";
+    redirect(`/plans?error=${encodeURIComponent(message)}${draft}`);
   }
 
   revalidatePath("/plans");
@@ -67,8 +75,8 @@ export async function recordExecutionAction(formData: FormData): Promise<void> {
       note: note === "" ? null : note,
       consumption: [],
     });
-  } catch {
-    redirect("/plans?error=rejected");
+  } catch (error) {
+    redirect(`/plans?error=${encodeURIComponent(userMessage(error, "Операция отклонена"))}`);
   }
 
   revalidatePath("/plans");

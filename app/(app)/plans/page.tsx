@@ -203,14 +203,25 @@ function RecordExecutionForm({ works }: { works: { id: number; label: string }[]
   );
 }
 
+/** Notice banner text: a known code keeps its curated wording, anything else is shown. */
+function buildNotice(
+  params: { error?: string; created?: string; draft?: string },
+  messages: Record<string, string>,
+): string | null {
+  const draftHint = params.draft ? ` Черновик плана №${params.draft} остался в системе.` : "";
+  if (params.error) {
+    return (messages[params.error] ?? params.error) + draftHint;
+  }
+  return params.created ? (messages.created ?? null) : null;
+}
 export default async function PlansPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; created?: string }>;
+  searchParams: Promise<{ error?: string; created?: string; draft?: string }>;
 }) {
   const actor = await requireAuth();
   const params = await searchParams;
-  const notice = params.error ? messages[params.error] : params.created ? messages.created : null;
+  const notice = buildNotice(params, messages);
   const canWrite = actor.roles.some((role) => role === "admin" || role === "planner");
   const instances = await listInstances();
   const openWorks = await listOpenWorkOptions();
