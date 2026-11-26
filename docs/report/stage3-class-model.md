@@ -60,11 +60,8 @@
 | `updateTemplate(command)` | `service.ts` |
 | `appendTemplateWork(command)` | `service.ts` |
 | `addTemplateWorkResource(command)` | `service.ts` |
-| `listTemplateResources(templateId, templateId);
-}
-
-export interface ResourceTypeOption {
-  id)` | `service.ts` |
+| `listTemplateResources(templateId)` | `service.ts` |
+| `listResourceTypes()` | `service.ts` |
 | `listTemplateWorkOptions()` | `service.ts` |
 
 ## Параметры и контроль
@@ -86,6 +83,7 @@ export interface ResourceTypeOption {
 | Операция | Модуль |
 |---|---|
 | `listParameters()` | `service.ts` |
+| `listRecentReadings(limit = 20)` | `service.ts` |
 
 ## Планирование и учёт ТОР
 

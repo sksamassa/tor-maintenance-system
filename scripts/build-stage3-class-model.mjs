@@ -51,7 +51,9 @@ function operationsOf(folder) {
   const operations = [];
   for (const file of files) {
     const source = readFileSync(join(dir, file), "utf8");
-    for (const match of source.matchAll(/export async function (\w+)\s*\(([\s\S]*?)\)\s*:/g)) {
+    // Signatures wrap across lines, so match the name and let the paren scan below
+    // find the closing bracket. A stricter regex silently loses the wrapped ones.
+    for (const match of source.matchAll(/export async function (\w+)\s*\(([^)]*)\)/g)) {
       const [, name, rawParams] = match;
       const params = rawParams
         .split(",")
