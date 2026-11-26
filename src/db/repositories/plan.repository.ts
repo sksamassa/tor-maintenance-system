@@ -242,3 +242,43 @@ export async function listExecutionsByPlan(
     .orderBy("work_execution.executed_at", "asc")
     .execute();
 }
+/**
+ * Works for several plans in one query, keyed by plan id.
+ *
+ * The plans screen used to call listWorks once per plan. Each call is cheap but they were
+ * serial in effect (N round trips for N plans), and the fix is a single IN query rather than
+ * a cache or a join into the page's own query.
+ */
+export async function listWorksForPlans(
+  db: Executor,
+  planIds: number[],
+): Promise<Map<number, PlanWorkWithType[]>> {
+  const grouped = new Map<number, PlanWorkWithType[]>();
+  if (planIds.length === 0) {
+    return grouped;
+  }
+
+  const rows = await db
+    .selectFrom("plan_work")
+    .innerJoin("work_type", "work_type.id", "plan_work.work_type_id")
+    .select([
+      ...workColumns.map((column) => `plan_work.${column}` as const),
+      "work_type.code as work_type_code",
+      "work_type.name as work_type_name",
+    ])
+    .where("plan_work.plan_id", "in", planIds)
+    .orderBy("plan_work.plan_id", "asc")
+    .orderBy("plan_work.seq", "asc")
+    .execute();
+
+  for (const row of rows as unknown as (PlanWorkWithType & { plan_id: number })[]) {
+    const existing = grouped.get(row.plan_id);
+    if (existing) {
+      existing.push(row);
+    } else {
+      grouped.set(row.plan_id, [row]);
+    }
+  }
+
+  return grouped;
+}

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { requirePageAuth } from "@/auth/require-role";
+import { formatInstanceStatus, formatSource } from "@/ui/format";
 import { orNotFound } from "@/shared/errors";
 import { getInstanceSummary } from "@/domain/objects/service";
 import { listInstanceFaults, listInstanceReadings } from "@/domain/params/service";
@@ -52,7 +53,7 @@ function ReadingsTable({ readings }: { readings: Readings }) {
             <TableCell>
               {reading.value_num ?? reading.value_text ?? String(reading.value_bool ?? "—")}
             </TableCell>
-            <TableCell className="text-muted-foreground">{reading.source}</TableCell>
+            <TableCell className="text-muted-foreground">{formatSource(reading.source)}</TableCell>
             <TableCell className={reading.in_tolerance ? "" : "text-destructive"}>
               {reading.in_tolerance ? "в норме" : "вне допуска"}
               {reading.violation_reason ? ` — ${reading.violation_reason}` : ""}
@@ -120,7 +121,7 @@ export default async function InstanceHistoryPage({
           История экземпляра {instance.serialNumber ?? `№${instance.id}`}
         </h1>
         <p className="text-sm text-muted-foreground">
-          {instance.modelName} · состояние: {instance.status}
+          {instance.modelName} · состояние: {formatInstanceStatus(instance.status)}
         </p>
       </div>
 

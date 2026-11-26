@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { requirePageAuth } from "@/auth/require-role";
+import { formatPlanState, formatWorkStatus } from "@/ui/format";
 import { orNotFound } from "@/shared/errors";
 import { getPlanDetail } from "@/domain/planning/service";
 import {
@@ -63,7 +64,7 @@ function WorksTable({ works, executions }: { works: Work[]; executions: Executio
                 ) : null}
               </TableCell>
               <TableCell className="text-muted-foreground">{formatDate(work.due_date)}</TableCell>
-              <TableCell>{work.status}</TableCell>
+              <TableCell>{formatWorkStatus(work.status)}</TableCell>
               <TableCell className={execution ? "" : "text-muted-foreground"}>
                 {execution ? formatDate(execution.executed_at) : "не выполнена"}
               </TableCell>
@@ -100,7 +101,7 @@ export default async function PlanDetailPage({ params }: { params: Promise<{ id:
         <h1 className="text-2xl font-semibold">План ТОР №{plan.id}</h1>
         <p className="text-sm text-muted-foreground">
           Период {formatDate(plan.period_start)} — {formatDate(plan.period_end)} · состояние:{" "}
-          {plan.state} · работ: {works.length}, выполнено: {done}
+          {formatPlanState(plan.state)} · работ: {works.length}, выполнено: {done}
         </p>
         <p className="text-sm">
           <Link href="/plans" className="underline">

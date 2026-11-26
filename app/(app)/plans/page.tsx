@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { requirePageAuth } from "@/auth/require-role";
+import { formatInstanceStatus, formatPlanState, formatWorkStatus } from "@/ui/format";
 import type { InstanceSummary } from "@/domain/objects/service";
 import { listInstances } from "@/domain/objects/service";
 import { generatePlanAction, recordExecutionAction } from "@/domain/planning/actions";
 import {
   listOpenWorkOptions,
   listPlansByInstance,
-  listPlanWorks,
+  listPlanWorksBatch,
 } from "@/domain/planning/service";
 import { Button } from "@/ui/components/button";
 import { FormField } from "@/ui/components/form";
@@ -29,15 +30,8 @@ import {
  * stored — the visible consequence of the freeze invariant.
  */
 
-type Works = Awaited<ReturnType<typeof listPlanWorks>>;
-
-const statusLabels: Record<string, string> = {
-  planned: "запланирована",
-  done: "выполнена",
-  deferred: "отложена",
-  cancelled: "отменена",
-  emergency: "внеплановая",
-};
+type WorksByPlan = Awaited<ReturnType<typeof listPlanWorksBatch>>;
+type Works = WorksByPlan extends Map<number, infer Item> ? Item : never;
 
 const messages: Record<string, string> = {
   invalid: "Проверьте период: окончание не может быть раньше начала.",
@@ -76,7 +70,7 @@ function WorksTable({ works }: { works: Works }) {
               {work.due_interval_days ? `${work.due_interval_days} дн.` : "—"}
             </TableCell>
             <TableCell className="text-muted-foreground">
-              {statusLabels[work.status] ?? work.status}
+              {formatWorkStatus(work.status)}
               {work.deviation_reason ? ` — ${work.deviation_reason}` : ""}
             </TableCell>
           </TableRow>
@@ -122,25 +116,24 @@ async function PlansForInstance({ instanceId }: { instanceId: number }) {
     return <p className="text-sm text-muted-foreground">Планы не сформированы.</p>;
   }
 
+  const worksByPlan = await listPlanWorksBatch(plans.map((plan) => plan.id));
+
   return (
     <div className="flex flex-col gap-6">
-      {await Promise.all(
-        plans.map(async (plan) => {
-          const works = await listPlanWorks(plan.id);
-          return (
-            <div key={plan.id} className="flex flex-col gap-2">
-              <h3 className="text-base font-medium">
-                План на {formatDay(plan.period_start)} — {formatDay(plan.period_end)}
-                <span className="ml-2 text-sm font-normal text-muted-foreground">{plan.state}</span>
-                <Link href={`/plans/${plan.id}`} className="ml-3 text-sm font-normal underline">
-                  план и факт
-                </Link>
-              </h3>
-              <WorksTable works={works} />
-            </div>
-          );
-        }),
-      )}
+      {plans.map((plan) => (
+        <div key={plan.id} className="flex flex-col gap-2">
+          <h3 className="text-base font-medium">
+            План на {formatDay(plan.period_start)} — {formatDay(plan.period_end)}
+            <span className="ml-2 text-sm font-normal text-muted-foreground">
+              {formatPlanState(plan.state)}
+            </span>
+            <Link href={`/plans/${plan.id}`} className="ml-3 text-sm font-normal underline">
+              план и факт
+            </Link>
+          </h3>
+          <WorksTable works={worksByPlan.get(plan.id) ?? []} />
+        </div>
+      ))}
     </div>
   );
 }
@@ -163,7 +156,7 @@ async function InstanceSections({ instances }: { instances: InstanceSummary[] })
       >
         <h2 id={`instance-${instance.id}`} className="text-lg font-medium">
           {instance.model_name}, № {instance.serial_number ?? instance.batch_ref ?? "—"}
-          <span className="ml-2 text-sm font-normal text-muted-foreground">{instance.status}</span>
+          <span className="ml-2 text-sm font-normal text-muted-foreground">{formatInstanceStatus(instance.status)}</span>
         </h2>
         <PlansForInstance instanceId={instance.id} />
       </section>

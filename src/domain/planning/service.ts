@@ -263,3 +263,7 @@ export async function getPlanDetail(planId: number) {
 
   return { plan, works, executions };
 }
+/** Works for several plans, fetched in one query instead of one per plan. */
+export async function listPlanWorksBatch(planIds: number[]) {
+  return repo.listWorksForPlans(getDb(), planIds);
+}

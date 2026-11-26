@@ -1,4 +1,5 @@
 import { requirePageAuth } from "@/auth/require-role";
+import { formatConstraintExpression, formatScope } from "@/ui/format";
 import {
   assignRoleAction,
   createConstraintAction,
@@ -98,9 +99,9 @@ function ConstraintsTable({ items, canDelete }: { items: Constraints; canDelete:
           <TableRow key={item.id}>
             <TableCell>{item.role_name}</TableCell>
             <TableCell className="text-muted-foreground">
-              {item.scope_id === null ? `${item.scope_kind} (вся область)` : `${item.scope_kind} #${item.scope_id}`}
+              {formatScope(item.scope_kind, item.scope_id)}
             </TableCell>
-            <TableCell className="font-mono text-xs">{item.expression}</TableCell>
+            <TableCell className="text-xs">{formatConstraintExpression(item.expression)}</TableCell>
             {canDelete ? (
               <TableCell>
                 <form action={deleteConstraintAction}>

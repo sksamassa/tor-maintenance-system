@@ -35,7 +35,8 @@ $scripts = @(
   "verify-session-token",
   "verify-date-types",
   "verify-constraint-kinds",
-  "verify-enum-alignment"
+  "verify-enum-alignment",
+  "verify-works-batch"
 )
 $passed = 0
 $failed = 0

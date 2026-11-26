@@ -277,7 +277,8 @@
         "addEmergencyWork()",
         "listOpenWorkOptions()",
         "recordExecution()",
-        "getPlanDetail()"
+        "getPlanDetail()",
+        "listPlanWorksBatch()"
       ]
     },
     {

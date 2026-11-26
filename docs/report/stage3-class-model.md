@@ -128,6 +128,7 @@
 | `listOpenWorkOptions()` | `service.ts` |
 | `recordExecution(command)` | `service.ts` |
 | `getPlanDetail(planId)` | `service.ts` |
+| `listPlanWorksBatch(planIds)` | `service.ts` |
 
 ## Организация ТОР
 

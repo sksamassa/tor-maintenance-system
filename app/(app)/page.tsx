@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { requirePageAuth } from "@/auth/require-role";
+import { formatInstanceStatus } from "@/ui/format";
 import { listInstances } from "@/domain/objects/service";
 import {
   Table,
@@ -44,7 +45,7 @@ function InstancesTable({ instances }: { instances: Instances }) {
           <TableRow key={instance.id}>
             <TableCell>{instance.serial_number ?? instance.batch_ref ?? `№${instance.id}`}</TableCell>
             <TableCell className="text-muted-foreground">{instance.model_name}</TableCell>
-            <TableCell className="text-muted-foreground">{instance.status}</TableCell>
+            <TableCell className="text-muted-foreground">{formatInstanceStatus(instance.status)}</TableCell>
             <TableCell>
               <Link href={`/instances/${instance.id}/history`} className="underline">
                 открыть

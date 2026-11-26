@@ -1,4 +1,5 @@
 import { requirePageAuth } from "@/auth/require-role";
+import { formatMessage, formatNumber, formatValueType } from "@/ui/format";
 import { listEquipmentModels } from "@/domain/objects/service";
 import { createParameterAction, createParameterConstraintAction } from "@/domain/params/actions";
 import { listParameters, listRecentReadings } from "@/domain/params/service";
@@ -58,7 +59,7 @@ function ParametersTable({ parameters }: { parameters: Parameters }) {
         {parameters.map((parameter) => (
           <TableRow key={parameter.id}>
             <TableCell>{parameter.name}</TableCell>
-            <TableCell className="text-muted-foreground">{parameter.valueType}</TableCell>
+            <TableCell className="text-muted-foreground">{formatValueType(parameter.valueType)}</TableCell>
             <TableCell className="text-muted-foreground">{parameter.unit ?? "—"}</TableCell>
             <TableCell className="text-muted-foreground">
               {describeConstraints(parameter.constraints)}
@@ -90,7 +91,7 @@ function ReadingsTable({ readings }: { readings: Readings }) {
           <TableRow key={reading.id}>
             <TableCell>{reading.parameter_name}</TableCell>
             <TableCell>
-              {reading.value_num ?? reading.value_text ?? "—"}
+              {reading.value_num !== null ? formatNumber(reading.value_num) : (reading.value_text ?? "—")}
               {reading.unit ? ` ${reading.unit}` : ""}
             </TableCell>
             <TableCell className="text-muted-foreground">
@@ -98,7 +99,7 @@ function ReadingsTable({ readings }: { readings: Readings }) {
             </TableCell>
             <TableCell className={reading.in_tolerance ? "" : "text-destructive"}>
               {reading.in_tolerance ? "в норме" : "вне допуска"}
-              {reading.violation_reason ? ` — ${reading.violation_reason}` : ""}
+              {reading.violation_reason ? ` — ${formatMessage(reading.violation_reason)}` : ""}
             </TableCell>
           </TableRow>
         ))}
