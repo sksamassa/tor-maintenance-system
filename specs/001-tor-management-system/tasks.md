@@ -109,7 +109,7 @@ and verify order and resources persist; attempt to delete a referenced work type
 
 ### Tests for User Story 1 (REQUIRED — write first, verify they fail) ⚠️
 
-- [ ] T026 [P] [US1] Unit test for template work ordering and reference guards in
+- [X] T026 [P] [US1] Unit test for template work ordering and reference guards in
   `tests/unit/normative/template-order.test.ts` (order preserved by `seq`, not insertion order)
 - [ ] T027 [P] [US1] Integration test for classifier and template persistence in
   `tests/integration/normative/templates.test.ts` covering `ck_component_ref` and the unique
@@ -120,25 +120,25 @@ and verify order and resources persist; attempt to delete a referenced work type
 
 ### Implementation for User Story 1
 
-- [ ] T029 [US1] Write a new migration from `pnpm db:migrate:create classifier_work_type` creating `tor_classifier` (with `path
+- [X] T029 [US1] Write a new migration from `pnpm db:migrate:create classifier_work_type` creating `tor_classifier` (with `path
   ltree NOT NULL` + GIST index, `kind classifier_kind`), the `path` maintenance trigger, and `work_type`
   with `code text NOT NULL UNIQUE`; every table, column and constraint commented
-- [ ] T030 [US1] Write a new migration from `pnpm db:migrate:create templates` creating `maintenance_template` (constraint
+- [X] T030 [US1] Write a new migration from `pnpm db:migrate:create templates` creating `maintenance_template` (constraint
   `ck_component_ref`), `template_work` (unique `(template_id, seq)`), `resource_type`, and
   `template_work_resource` (unique `(template_work_id, resource_type_id)`, `quantity > 0`)
-- [ ] T031 [P] [US1] Implement classifier repository in `src/db/repositories/classifier.repository.ts` with
+- [X] T031 [P] [US1] Implement classifier repository in `src/db/repositories/classifier.repository.ts` with
   subtree queries via `path <@` and the article-requires-model-ancestor rule
-- [ ] T032 [P] [US1] Implement work type repository in `src/db/repositories/work-type.repository.ts`
+- [X] T032 [P] [US1] Implement work type repository in `src/db/repositories/work-type.repository.ts`
   including the referenced-deletion guard that raises a conflict mapped to `409`
-- [ ] T033 [US1] Implement template repository in `src/db/repositories/template.repository.ts` covering
+- [X] T033 [US1] Implement template repository in `src/db/repositories/template.repository.ts` covering
   ordered works, resources, and the model/component scope distinction (depends on T031, T032)
-- [ ] T034 [US1] Implement the normative service in `src/domain/normative/service.ts` with Zod-validated
+- [X] T034 [US1] Implement the normative service in `src/domain/normative/service.ts` with Zod-validated
   inputs and domain rule enforcement, exposing only through `src/domain/normative/index.ts`
-- [ ] T035 [P] [US1] Implement API routes `app/api/v1/classifiers/route.ts` and
+- [X] T035 [P] [US1] Implement API routes `app/api/v1/classifiers/route.ts` and
   `app/api/v1/classifiers/[id]/route.ts` guarded by `requireRole('admin','methodologist')`
-- [ ] T036 [P] [US1] Implement API routes `app/api/v1/work-types/route.ts` (list/create) and deletion
+- [X] T036 [P] [US1] Implement API routes `app/api/v1/work-types/route.ts` (list/create) and deletion
   refusal path returning `409`
-- [ ] T037 [US1] Implement API routes `app/api/v1/templates/route.ts`,
+- [X] T037 [US1] Implement API routes `app/api/v1/templates/route.ts`,
   `app/api/v1/templates/[id]/route.ts`, `app/api/v1/templates/[id]/works/route.ts`, and
   `app/api/v1/templates/[id]/works/[workId]/resources/route.ts`
 - [ ] T038 [P] [US1] Build the classifier screen `app/(app)/classifiers/page.tsx` with a tree view and

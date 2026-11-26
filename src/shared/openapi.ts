@@ -1,5 +1,19 @@
+/* eslint-disable max-lines-per-function -- The OpenAPI path table is declarative data,
+   not logic: each entry is an independent path item, and splitting it across functions
+   would scatter one document across several places without reducing complexity. */
+
 import { z } from "zod";
 
+import {
+  addResourceSchema,
+  appendTemplateWorkSchema,
+  createClassifierSchema,
+  createTemplateSchema,
+  createWorkTypeSchema,
+  updateClassifierSchema,
+  updateTemplateSchema,
+  updateWorkTypeSchema,
+} from "@/domain/normative/schemas";
 import {
   errorEnvelopeSchema,
   loginRequestSchema,
@@ -112,6 +126,180 @@ function sessionOperation(): JsonSchema {
   };
 }
 
+/** Path-item parameters shared by every `{id}` route. */
+function idParameters(name = "id"): JsonSchema[] {
+  return [{ name, in: "path", required: true, schema: { type: "integer", minimum: 1 } }];
+}
+
+/** `GET` + `POST` path item for a collection endpoint. */
+function collectionPath(options: {
+  tag: string;
+  listId: string;
+  createId: string;
+  createSchema: z.ZodType;
+  description: string;
+}): JsonSchema {
+  return {
+    get: {
+      tags: [options.tag],
+      operationId: options.listId,
+      summary: options.description,
+      responses: {
+        "200": { description: "Список записей." },
+        ...errorResponses(401, 403, 500),
+      },
+    },
+    post: {
+      tags: [options.tag],
+      operationId: options.createId,
+      summary: `Создать: ${options.description}`,
+      requestBody: {
+        required: true,
+        content: jsonContent(toJsonSchema(options.createSchema, "input")),
+      },
+      responses: {
+        "201": { description: "Запись создана." },
+        ...errorResponses(400, 401, 403, 404, 409, 422, 500),
+      },
+    },
+  };
+}
+
+/** `GET` + `PATCH` path item for an item endpoint. */
+function itemPath(options: {
+  tag: string;
+  getId: string;
+  patchId: string;
+  patchSchema: z.ZodType;
+}): JsonSchema {
+  return {
+    parameters: idParameters(),
+    get: {
+      tags: [options.tag],
+      operationId: options.getId,
+      summary: "Получить запись по идентификатору",
+      responses: {
+        "200": { description: "Запись найдена." },
+        ...errorResponses(401, 403, 404, 500),
+      },
+    },
+    patch: {
+      tags: [options.tag],
+      operationId: options.patchId,
+      summary: "Изменить запись",
+      requestBody: {
+        required: true,
+        content: jsonContent(toJsonSchema(options.patchSchema, "input")),
+      },
+      responses: {
+        "200": { description: "Запись изменена." },
+        ...errorResponses(400, 401, 403, 404, 409, 422, 500),
+      },
+    },
+  };
+}
+
+function normativePaths(): Record<string, JsonSchema> {
+  const classifiers = {
+    tag: "classifiers",
+    listId: "listClassifiers",
+    createId: "createClassifier",
+    createSchema: createClassifierSchema,
+    description: "Классификатор объектов ТОР",
+  };
+  const workTypes = {
+    tag: "work-types",
+    listId: "listWorkTypes",
+    createId: "createWorkType",
+    createSchema: createWorkTypeSchema,
+    description: "Классификатор видов работ ТОР",
+  };
+  const templates = {
+    tag: "templates",
+    listId: "listTemplates",
+    createId: "createTemplate",
+    createSchema: createTemplateSchema,
+    description: "Шаблоны ТОР",
+  };
+
+  return {
+    "/api/v1/classifiers": collectionPath(classifiers),
+    "/api/v1/classifiers/{id}": itemPath({
+      tag: "classifiers",
+      getId: "getClassifier",
+      patchId: "updateClassifier",
+      patchSchema: updateClassifierSchema,
+    }),
+    "/api/v1/work-types": collectionPath(workTypes),
+    "/api/v1/work-types/{id}": {
+      ...itemPath({
+        tag: "work-types",
+        getId: "getWorkType",
+        patchId: "updateWorkType",
+        patchSchema: updateWorkTypeSchema,
+      }),
+      delete: {
+        tags: ["work-types"],
+        operationId: "deleteWorkType",
+        summary: "Удалить вид работ (409, если используется)",
+        parameters: idParameters(),
+        responses: {
+          "204": { description: "Вид работ удалён." },
+          ...errorResponses(401, 403, 404, 409, 500),
+        },
+      },
+    },
+    "/api/v1/templates": collectionPath(templates),
+    "/api/v1/templates/{id}": itemPath({
+      tag: "templates",
+      getId: "getTemplate",
+      patchId: "updateTemplate",
+      patchSchema: updateTemplateSchema,
+    }),
+    "/api/v1/templates/{id}/works": {
+      parameters: idParameters(),
+      get: {
+        tags: ["templates"],
+        operationId: "listTemplateWorks",
+        summary: "Работы шаблона в порядке следования",
+        responses: {
+          "200": { description: "Список работ." },
+          ...errorResponses(401, 403, 404, 500),
+        },
+      },
+      post: {
+        tags: ["templates"],
+        operationId: "appendTemplateWork",
+        summary: "Добавить работу в конец шаблона",
+        requestBody: {
+          required: true,
+          content: jsonContent(toJsonSchema(appendTemplateWorkSchema, "input")),
+        },
+        responses: {
+          "201": { description: "Работа добавлена." },
+          ...errorResponses(400, 401, 403, 404, 409, 422, 500),
+        },
+      },
+    },
+    "/api/v1/templates/{id}/works/{workId}/resources": {
+      parameters: idParameters("workId"),
+      post: {
+        tags: ["templates"],
+        operationId: "addTemplateWorkResource",
+        summary: "Указать требуемый ресурс работы",
+        requestBody: {
+          required: true,
+          content: jsonContent(toJsonSchema(addResourceSchema, "input")),
+        },
+        responses: {
+          "201": { description: "Ресурс добавлен." },
+          ...errorResponses(400, 401, 403, 404, 409, 422, 500),
+        },
+      },
+    },
+  };
+}
+
 export function buildOpenApiDocument(): Record<string, unknown> {
   return {
     openapi: "3.1.0",
@@ -128,11 +316,15 @@ export function buildOpenApiDocument(): Record<string, unknown> {
     tags: [
       { name: "auth", description: "Аутентификация и сессия" },
       { name: "meta", description: "Служебные операции" },
+      { name: "classifiers", description: "Классификатор объектов ТОР" },
+      { name: "work-types", description: "Классификатор видов работ ТОР" },
+      { name: "templates", description: "Шаблоны ТОР (маршрутные технологии)" },
     ],
     paths: {
       "/api/v1/health": { get: healthOperation() },
       "/api/v1/auth/login": { post: loginOperation() },
       "/api/v1/auth/session": { get: sessionOperation() },
+      ...normativePaths(),
     },
     components: {
       securitySchemes: {
