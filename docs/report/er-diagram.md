@@ -1,6 +1,6 @@
 # Этап 4. Модель хранения — диаграмма «сущность–связь»
 
-Сущностей: 21, связей: 27.
+Сущностей: 24, связей: 30.
 Диаграмма сформирована скриптом `scripts/build-er-diagram.mjs` из живой схемы БД.
 
 ## Mermaid
@@ -81,6 +81,17 @@ erDiagram
     date valid_to
     integer version
   }
+  org_variant {
+    bigint id PK
+    text code
+    text name
+    boolean is_active
+  }
+  org_variant_role {
+    bigint id PK
+    bigint org_variant_id
+    bigint role_id
+  }
   parameter_constraint {
     bigint id PK
     bigint parameter_def_id
@@ -152,6 +163,13 @@ erDiagram
     date valid_from
     date valid_to
   }
+  role_constraint {
+    bigint id PK
+    bigint role_id
+    USER-DEFINED scope_kind
+    bigint scope_id
+    text expression
+  }
   template_work {
     bigint id PK
     bigint template_id
@@ -198,6 +216,8 @@ erDiagram
   equipment_instance ||--o{ maintenance_plan : "instance_id"
   app_user ||--o{ maintenance_plan : "issued_by"
   tor_classifier ||--o{ maintenance_template : "classifier_id"
+  org_variant ||--o{ org_variant_role : "org_variant_id"
+  role ||--o{ org_variant_role : "role_id"
   parameter_def ||--o{ parameter_constraint : "parameter_def_id"
   tor_classifier ||--o{ parameter_def : "classifier_id"
   equipment_instance ||--o{ parameter_reading : "instance_id"
@@ -209,6 +229,7 @@ erDiagram
   work_execution ||--o{ resource_consumption : "work_execution_id"
   role ||--o{ role_assignment : "role_id"
   app_user ||--o{ role_assignment : "user_id"
+  role ||--o{ role_constraint : "role_id"
   maintenance_template ||--o{ template_work : "template_id"
   work_type ||--o{ template_work : "work_type_id"
   resource_type ||--o{ template_work_resource : "resource_type_id"

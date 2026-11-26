@@ -10,7 +10,7 @@
 
 | Проверок | Успешно | С ошибкой |
 |---|---|---|
-| 33 | 33 | 0 |
+| 41 | 41 | 0 |
 
 ## Методика
 
@@ -80,6 +80,23 @@ PASS  value inside the enumeration is accepted
 PASS  a reading with two value columns is refused
 PASS  a numeric parameter without a unit is refused
 PASS  a malformed range constraint is refused
+
+8/8 checks passed
+```
+
+### Проверка модели организации ТОР
+
+Скрипт: `db/scripts/verify-org-model.mjs`. Проверок: 8, успешно: 8, с ошибкой: 0.
+
+```text
+PASS  корректное назначение принимается
+PASS  ограничение max_assignments отклоняет второе назначение роли
+PASS  ограничение requires_role требует наличие другой роли
+PASS  ограничение requires_role пропускает назначение при наличии роли
+PASS  ограничение forbid_role отклоняет совмещение ролей
+PASS  неизвестная форма выражения отклоняется, а не игнорируется
+PASS  состав ролей варианта организации не дублируется
+PASS  ограничение удаляется вместе с ролью
 
 8/8 checks passed
 ```

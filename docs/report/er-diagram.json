@@ -422,6 +422,59 @@
         "is_pk": null
       }
     ],
+    "org_variant": [
+      {
+        "table_name": "org_variant",
+        "column_name": "id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": true
+      },
+      {
+        "table_name": "org_variant",
+        "column_name": "code",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "org_variant",
+        "column_name": "name",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "org_variant",
+        "column_name": "is_active",
+        "data_type": "boolean",
+        "is_nullable": "NO",
+        "is_pk": null
+      }
+    ],
+    "org_variant_role": [
+      {
+        "table_name": "org_variant_role",
+        "column_name": "id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": true
+      },
+      {
+        "table_name": "org_variant_role",
+        "column_name": "org_variant_id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "org_variant_role",
+        "column_name": "role_id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": null
+      }
+    ],
     "parameter_constraint": [
       {
         "table_name": "parameter_constraint",
@@ -846,6 +899,43 @@
         "is_pk": null
       }
     ],
+    "role_constraint": [
+      {
+        "table_name": "role_constraint",
+        "column_name": "id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": true
+      },
+      {
+        "table_name": "role_constraint",
+        "column_name": "role_id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "role_constraint",
+        "column_name": "scope_kind",
+        "data_type": "USER-DEFINED",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "role_constraint",
+        "column_name": "scope_id",
+        "data_type": "bigint",
+        "is_nullable": "YES",
+        "is_pk": null
+      },
+      {
+        "table_name": "role_constraint",
+        "column_name": "expression",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "is_pk": null
+      }
+    ],
     "template_work": [
       {
         "table_name": "template_work",
@@ -1087,6 +1177,14 @@
       "tor_classifier"
     ],
     [
+      "org_variant_role",
+      "org_variant"
+    ],
+    [
+      "org_variant_role",
+      "role"
+    ],
+    [
       "parameter_constraint",
       "parameter_def"
     ],
@@ -1129,6 +1227,10 @@
     [
       "role_assignment",
       "app_user"
+    ],
+    [
+      "role_constraint",
+      "role"
     ],
     [
       "template_work",

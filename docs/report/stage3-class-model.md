@@ -130,4 +130,14 @@
 
 | Операция | Модуль |
 |---|---|
+| `createConstraintAction(formData)` | `actions.ts` |
+| `deleteConstraintAction(formData)` | `actions.ts` |
+| `assignRoleAction(formData)` | `actions.ts` |
 | `listRolesWithHolders()` | `service.ts` |
+| `listConstraints()` | `service.ts` |
+| `createConstraint(input)` | `service.ts` |
+| `deleteConstraint(id)` | `service.ts` |
+| `listAssignments()` | `service.ts` |
+| `createAssignment(input)` | `service.ts` |
+| `listOrgVariants()` | `service.ts` |
+| `listActiveUsers()` | `service.ts` |
