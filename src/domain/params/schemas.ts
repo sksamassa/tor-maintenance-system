@@ -10,7 +10,7 @@ import { z } from "zod";
 
 export const valueTypeSchema = z.enum(["numeric", "enum", "boolean"]);
 
-export const createParameterDefSchema = z.object({
+const createParameterDefSchemaBase = z.object({
   classifierId: z.coerce.number().int().positive(),
   code: z.string().trim().min(1).max(40),
   name: z.string().trim().min(1).max(200),
@@ -84,3 +84,11 @@ export const createParameterConstraintSchema = z
   );
 
 export type CreateParameterConstraintInput = z.infer<typeof createParameterConstraintSchema>;
+
+// The database enforces ck_parameter_def_unit_required: a numeric parameter must carry a
+// unit. Checking it here turns a database refusal into a 400 with a clear message, instead
+// of a 500 that tells the methodologist nothing.
+export const createParameterDefSchema = createParameterDefSchemaBase.refine(
+  (value) => value.valueType !== "numeric" || Boolean(value.unit),
+  { message: "Для числового параметра нужна единица измерения" },
+);

@@ -16,7 +16,7 @@ import {
 } from "@/domain/normative/schemas";
 import {
   errorEnvelopeSchema,
-  loginRequestSchema,
+
   sessionResponseSchema,
 } from "@/shared/zod-primitives";
 import {
@@ -104,27 +104,6 @@ function healthOperation(): JsonSchema {
   };
 }
 
-function loginOperation(): JsonSchema {
-  return {
-    tags: ["auth"],
-    operationId: "login",
-    summary: "Вход в систему",
-    description:
-      "Проверяет учётные данные (Argon2id) и открывает сессию в cookie tor_session.",
-    security: [],
-    requestBody: {
-      required: true,
-      content: jsonContent(toJsonSchema(loginRequestSchema, "input")),
-    },
-    responses: {
-      "200": {
-        description: "Сессия открыта.",
-        content: jsonContent(toJsonSchema(sessionResponseSchema)),
-      },
-      ...errorResponses(400, 401),
-    },
-  };
-}
 
 function sessionOperation(): JsonSchema {
   return {
@@ -473,6 +452,17 @@ function parametersPaths(): Record<string, JsonSchema> {
         },
       },
     },
+    "/api/v1/org-variants": {
+      get: {
+        tags: [tag],
+        operationId: "listOrgVariants",
+        summary: "Варианты организации работ",
+        responses: {
+          "200": { description: "Список вариантов." },
+          ...errorResponses(401, 500),
+        },
+      },
+    },
     "/api/v1/fault-types": {
       get: {
         tags: [tag],
@@ -649,8 +639,7 @@ export function buildOpenApiDocument(): Record<string, unknown> {
     ],
     paths: {
       "/api/v1/health": { get: healthOperation() },
-      "/api/v1/auth/login": { post: loginOperation() },
-      "/api/v1/auth/session": { get: sessionOperation() },
+        "/api/v1/auth/session": { get: sessionOperation() },
       ...normativePaths(),
       ...planningPaths(),
       ...organizationPaths(),

@@ -111,10 +111,10 @@ and verify order and resources persist; attempt to delete a referenced work type
 
 - [X] T026 [P] [US1] Unit test for template work ordering and reference guards in
   `tests/unit/normative/template-order.test.ts` (order preserved by `seq`, not insertion order)
-- [ ] T027 [P] [US1] Integration test for classifier and template persistence in
+- [X] T027 [P] [US1] Integration test for classifier and template persistence in
   `tests/integration/normative/templates.test.ts` covering `ck_component_ref` and the unique
   (`classifier_id`, `component_ref`, `version`) pair
-- [ ] T028 [P] [US1] Contract test for `/api/v1/classifiers`, `/work-types` and `/templates` in
+- [X] T028 [P] [US1] Contract test for `/api/v1/classifiers`, `/work-types` and `/templates` in
   `tests/contract/templates.contract.test.ts` asserting responses match
   [contracts/openapi.yaml](./contracts/openapi.yaml) with zero ajv violations
 
@@ -165,10 +165,10 @@ actual resources, then change a normative rule and verify the issued plan is unc
 
 - [ ] T042 [P] [US2] Unit test for applicability resolution and due-date computation in
   `tests/unit/planning/plan-generation.test.ts` with golden fixtures from the reference documents
-- [ ] T043 [P] [US2] Integration test for plan issue freezing in
+- [X] T043 [P] [US2] Integration test for plan issue freezing in
   `tests/integration/planning/plan-freeze.test.ts` asserting the issued plan is byte-identical after a rule
   change (SC-004)
-- [ ] T044 [P] [US2] Contract test for `/api/v1/plans` and its work sub-resources in
+- [X] T044 [P] [US2] Contract test for `/api/v1/plans` and its work sub-resources in
   `tests/contract/plans.contract.test.ts`
 
 ### Implementation for User Story 2
@@ -213,11 +213,11 @@ out-of-range values, and verify only the out-of-range value is flagged and the i
 
 ### Tests for User Story 3 (REQUIRED — write first, verify they fail) ⚠️
 
-- [ ] T056 [P] [US3] Unit test for `evaluate_parameter_value` semantics in
+- [X] T056 [P] [US3] Unit test for `evaluate_parameter_value` semantics in
   `tests/unit/params/constraints.test.ts` — MUST reach 100% coverage of rule evaluation (Principle V)
-- [ ] T057 [P] [US3] Integration test for the `parameter_reading` trigger in
+- [X] T057 [P] [US3] Integration test for the `parameter_reading` trigger in
   `tests/integration/params/readings.test.ts` asserting range values are flagged and enum violations raise
-- [ ] T058 [P] [US3] Contract test for `/api/v1/parameters` and `/instances/{id}/readings` in
+- [X] T058 [P] [US3] Contract test for `/api/v1/parameters` and `/instances/{id}/readings` in
   `tests/contract/parameters.contract.test.ts`, including the `422` rejection shape
 
 ### Implementation for User Story 3
@@ -257,10 +257,10 @@ attempt an ineligible assignment and verify it is refused naming the violated co
 
 ### Tests for User Story 4 (REQUIRED — write first, verify they fail) ⚠️
 
-- [ ] T069 [P] [US4] Unit test for constraint evaluation in `tests/unit/org/role-constraints.test.ts`
-- [ ] T070 [P] [US4] Integration test for the assignment validator in
+- [X] T069 [P] [US4] Unit test for constraint evaluation in `tests/unit/org/role-constraints.test.ts`
+- [X] T070 [P] [US4] Integration test for the assignment validator in
   `tests/integration/org/assignments.test.ts` asserting the typed violation error and no row created (SC-005)
-- [ ] T071 [P] [US4] Contract test for `/api/v1/roles`, `/role-constraints`, `/role-assignments` and
+- [X] T071 [P] [US4] Contract test for `/api/v1/roles`, `/role-constraints`, `/role-assignments` and
   `/org-variants` in `tests/contract/org.contract.test.ts`
 
 ### Implementation for User Story 4
@@ -295,9 +295,9 @@ order each with its mandated artifact, every figure is numbered and referenced, 
 
 ### Tests for User Story 5 (REQUIRED) ⚠️
 
-- [ ] T080 [P] [US5] Write the report validator `tests/report/report-structure.test.ts` asserting section
+- [X] T080 [P] [US5] Write the report validator `tests/report/report-structure.test.ts` asserting section
   order, that every figure number appears in body text, and that no figure is orphaned (DR-011)
-- [ ] T081 [P] [US5] Write the formatting validator `tests/report/formatting.test.ts` asserting A4 page
+- [X] T081 [P] [US5] Write the formatting validator `tests/report/formatting.test.ts` asserting A4 page
   size, margins 30/15/20/20 mm, Times New Roman 14 pt, and ≥30 pages (DR-010)
 
 ### Implementation for User Story 5
@@ -324,7 +324,7 @@ order each with its mandated artifact, every figure is numbered and referenced, 
   of the SQL procedures (DR-009)
 - [X] T090 [US5] Complete `docs/traceability.md` for the report chain and cross-check every DR in
   `spec.md` against a report section or appendix
-- [ ] T091 [US5] Run `pnpm test -- tests/report/report-structure.test.ts tests/report/formatting.test.ts` and
+- [X] T091 [US5] Run `pnpm test -- tests/report/report-structure.test.ts tests/report/formatting.test.ts` and
   confirm both validators pass against the built report
 
 **Checkpoint**: Both deliverables — application and report — are complete and mutually consistent

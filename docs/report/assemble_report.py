@@ -17,6 +17,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Mm, Pt
+from docx.text.paragraph import Paragraph
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -77,6 +78,13 @@ def configure(document: Document) -> None:
 
 
 def add_heading(document: Document, text: str, level: int) -> None:
+    """Add a heading that carries a real Word Heading style.
+
+    The style matters beyond appearance: Word builds the «Содержание» table only from
+    paragraphs styled Heading 1..3. Formatting a heading by hand (bold, 16 pt) produces
+    something that looks right and is invisible to the TOC field — which is why the contents
+    page stayed empty no matter how often the field was refreshed.
+    """
     paragraph = document.add_paragraph()
     run = paragraph.add_run(text)
     run.bold = True
@@ -84,6 +92,54 @@ def add_heading(document: Document, text: str, level: int) -> None:
     run.font.size = Pt(16 if level == 1 else 14)
     paragraph.paragraph_format.space_before = Pt(12)
     paragraph.paragraph_format.space_after = Pt(6)
+
+    style_name = f"Heading {min(level, 3)}"
+    try:
+        paragraph.style = document.styles[style_name]
+    except KeyError:
+        # A template without the built-in style keeps the direct formatting above; the
+        # heading still reads correctly, it simply will not appear in the table of contents.
+        pass
+
+
+def add_toc_field(document: Document) -> Paragraph:
+    """Insert a real TOC field so Word can populate «Содержание» on open.
+
+    `w:updateFields` (set in apply_page_settings) makes Word rebuild fields when the document
+    opens, so the visitor sees the populated table without pressing F9.
+    """
+    paragraph = document.add_paragraph()
+    run = paragraph.add_run()
+    begin = OxmlElement("w:fldChar")
+    begin.set(qn("w:fldCharType"), "begin")
+    instruction = OxmlElement("w:instrText")
+    instruction.set(qn("xml:space"), "preserve")
+    instruction.text = r'TOC \o "1-2" \h \z \u'
+    separate = OxmlElement("w:fldChar")
+    separate.set(qn("w:fldCharType"), "separate")
+    placeholder = OxmlElement("w:t")
+    placeholder.text = "Содержание обновляется при открытии документа (F9)."
+    end = OxmlElement("w:fldChar")
+    end.set(qn("w:fldCharType"), "end")
+
+    for element in (begin, instruction, separate, placeholder, end):
+        run._r.append(element)
+    return paragraph
+
+
+def insert_toc_after_contents(document: Document) -> bool:
+    """Move the TOC field onto the «Содержание» page, directly under its heading.
+
+    The heading comes from the template, so the field is built at the end of the document and
+    then relocated. Returns False when the template has no such page, which the caller can
+    report rather than silently produce a document without a contents page.
+    """
+    field_paragraph = add_toc_field(document)
+    for paragraph in document.paragraphs:
+        if paragraph.text.strip().lower() == "содержание":
+            paragraph._p.addnext(field_paragraph._p)
+            return True
+    return False
 
 
 def add_body(document: Document, text: str) -> None:
@@ -323,6 +379,8 @@ def main() -> None:
         raise SystemExit(f"Template not found: {TEMPLATE}")
 
     document = Document(str(TEMPLATE))
+    if not insert_toc_after_contents(document):
+        print("warning: страница «Содержание» не найдена; поле оглавления не вставлено")
     configure(document)
     request_field_update(document)
     add_front_matter(document)

@@ -1,6 +1,12 @@
 {
   "useCases": [
     {
+      "url": "/api/v1/auth/session",
+      "method": "GET",
+      "action": "просмотр",
+      "actor": "без аутентификации"
+    },
+    {
       "url": "/api/v1/classifiers/[id]",
       "method": "GET",
       "action": "просмотр",
@@ -58,6 +64,12 @@
       "url": "/api/v1/instances/[id]/readings",
       "method": "POST",
       "action": "создание",
+      "actor": "любой аутентифицированный пользователь"
+    },
+    {
+      "url": "/api/v1/org-variants",
+      "method": "GET",
+      "action": "просмотр",
       "actor": "любой аутентифицированный пользователь"
     },
     {

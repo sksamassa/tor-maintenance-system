@@ -5,7 +5,7 @@
 типа и функции. Все таблицы, столбцы и ограничения снабжены `COMMENT ON`
 (требование DR-007).
 
-Состав: 12 миграций, 1391 строк, 172 строк комментариев.
+Состав: 13 миграций, 1407 строк, 176 строк комментариев.
 
 Файл сформирован командой `node scripts/build-metadata-appendix.mjs` из
 `db/migrations/*.sql`; редактировать его вручную не следует.
@@ -1471,4 +1471,27 @@ ALTER TABLE role_constraint DROP CONSTRAINT uq_role_constraint;
 ALTER TABLE role_constraint
   ADD CONSTRAINT uq_role_constraint
   UNIQUE (role_id, scope_kind, scope_id, expression);
+```
+
+### 1795712990000_role_assignment_null_scope.sql
+
+_A role assignment in the whole scope has scope_id NULL, and UNIQUE treats NULLs as_
+
+```sql
+-- A role assignment in the whole scope has scope_id NULL, and UNIQUE treats NULLs as
+-- distinct: the same person could hold the same role in the same scope twice. role_constraint
+-- was fixed this way earlier; this brings role_assignment in line.
+
+ALTER TABLE role_assignment DROP CONSTRAINT uq_role_assignment;
+
+ALTER TABLE role_assignment
+  ADD CONSTRAINT uq_role_assignment
+  UNIQUE NULLS NOT DISTINCT (role_id, user_id, scope_kind, scope_id);
+
+-- Down Migration
+ALTER TABLE role_assignment DROP CONSTRAINT uq_role_assignment;
+
+ALTER TABLE role_assignment
+  ADD CONSTRAINT uq_role_assignment
+  UNIQUE (role_id, user_id, scope_kind, scope_id);
 ```
