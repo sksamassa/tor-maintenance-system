@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 import { requireRole } from "@/auth/require-role";
 import { createPlanSchema } from "@/domain/planning/schemas";
-import { createPlan, issuePlan } from "@/domain/planning/service";
+import { createPlan, issuePlan, recordExecution } from "@/domain/planning/service";
 
 /**
  * Generate a maintenance plan and issue it.
@@ -30,6 +30,43 @@ export async function generatePlanAction(formData: FormData): Promise<void> {
   try {
     const plan = await createPlan({ actorId: actor.id, ...parsed.data });
     await issuePlan(actor.id, plan.id);
+  } catch {
+    redirect("/plans?error=rejected");
+  }
+
+  revalidatePath("/plans");
+  redirect("/plans?created=1");
+}
+
+/**
+ * Record that a planned work was performed.
+ *
+ * Consumption is optional here: the accounting record (date, performer, status change)
+ * is the minimum, and resource quantities can be added when they are known.
+ */
+export async function recordExecutionAction(formData: FormData): Promise<void> {
+  const actor = await requireRole("admin", "planner", "engineer", "executor");
+
+  const planWorkId = Number(formData.get("planWorkId"));
+  if (!Number.isInteger(planWorkId) || planWorkId <= 0) {
+    redirect("/plans?error=invalid");
+  }
+
+  const executedRaw = String(formData.get("executedAt") ?? "").trim();
+  if (!executedRaw) {
+    redirect("/plans?error=invalid");
+  }
+
+  const note = String(formData.get("note") ?? "").trim();
+
+  try {
+    await recordExecution({
+      actorId: actor.id,
+      planWorkId,
+      executedAt: new Date(executedRaw),
+      note: note === "" ? null : note,
+      consumption: [],
+    });
   } catch {
     redirect("/plans?error=rejected");
   }

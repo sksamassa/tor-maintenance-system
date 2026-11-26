@@ -1,8 +1,12 @@
 import { requireAuth } from "@/auth/require-role";
 import type { InstanceSummary } from "@/domain/objects/service";
 import { listInstances } from "@/domain/objects/service";
-import { generatePlanAction } from "@/domain/planning/actions";
-import { listPlansByInstance, listPlanWorks } from "@/domain/planning/service";
+import { generatePlanAction, recordExecutionAction } from "@/domain/planning/actions";
+import {
+  listOpenWorkOptions,
+  listPlansByInstance,
+  listPlanWorks,
+} from "@/domain/planning/service";
 import { Button } from "@/ui/components/button";
 import { FormField } from "@/ui/components/form";
 import { Input } from "@/ui/components/input";
@@ -165,6 +169,40 @@ async function InstanceSections({ instances }: { instances: InstanceSummary[] })
   return <>{sections}</>;
 }
 
+function RecordExecutionForm({ works }: { works: { id: number; label: string }[] }) {
+  const today = new Date().toISOString().slice(0, 16);
+
+  return (
+    <form action={recordExecutionAction} className="flex max-w-2xl flex-col gap-4">
+      <FormField htmlFor="planWorkId" label="Работа плана" required>
+        <Select id="planWorkId" name="planWorkId" required>
+          {works.map((work) => (
+            <option key={work.id} value={work.id}>
+              {work.label}
+            </option>
+          ))}
+        </Select>
+      </FormField>
+
+      <FormField htmlFor="executedAt" label="Фактический момент выполнения" required>
+        <Input
+          id="executedAt"
+          name="executedAt"
+          type="datetime-local"
+          defaultValue={today}
+          required
+        />
+      </FormField>
+
+      <FormField htmlFor="note" label="Примечание">
+        <Input id="note" name="note" maxLength={2000} />
+      </FormField>
+
+      <Button type="submit">Отметить выполнение</Button>
+    </form>
+  );
+}
+
 export default async function PlansPage({
   searchParams,
 }: {
@@ -175,6 +213,7 @@ export default async function PlansPage({
   const notice = params.error ? messages[params.error] : params.created ? messages.created : null;
   const canWrite = actor.roles.some((role) => role === "admin" || role === "planner");
   const instances = await listInstances();
+  const openWorks = await listOpenWorkOptions();
 
   return (
     <div className="flex flex-col gap-8">
@@ -200,6 +239,15 @@ export default async function PlansPage({
             Сформировать план
           </h2>
           <GeneratePlanForm instances={instances} />
+        </section>
+      ) : null}
+
+      {openWorks.length > 0 ? (
+        <section aria-labelledby="record-execution" className="flex flex-col gap-4">
+          <h2 id="record-execution" className="text-lg font-medium">
+            Учёт выполнения работ
+          </h2>
+          <RecordExecutionForm works={openWorks} />
         </section>
       ) : null}
 

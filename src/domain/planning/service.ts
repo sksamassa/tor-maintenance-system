@@ -169,6 +169,36 @@ export async function addEmergencyWork(
 export type { PlanRow, PlanWorkRow, PlanWorkWithType } from "@/db/repositories/plan.repository";
 export type { PlanState, PlanWorkStatus };
 
+export interface OpenWorkOption {
+  id: number;
+  label: string;
+}
+
+/** Works still awaiting execution, labelled for the accounting form. */
+export async function listOpenWorkOptions(): Promise<OpenWorkOption[]> {
+  const rows = await getDb()
+    .selectFrom("plan_work")
+    .innerJoin("maintenance_plan", "maintenance_plan.id", "plan_work.plan_id")
+    .innerJoin("equipment_instance", "equipment_instance.id", "maintenance_plan.instance_id")
+    .innerJoin("work_type", "work_type.id", "plan_work.work_type_id")
+    .select([
+      "plan_work.id",
+      "plan_work.seq",
+      "plan_work.due_date",
+      "work_type.name as work_name",
+      "equipment_instance.serial_number",
+    ])
+    .where("plan_work.status", "in", ["planned", "emergency"])
+    .where("maintenance_plan.state", "in", ["issued", "closed"])
+    .orderBy("plan_work.due_date", "asc")
+    .execute();
+
+  return rows.map((row) => ({
+    id: row.id,
+    label: `№${row.serial_number ?? "—"} · ${row.seq}. ${row.work_name} (срок ${row.due_date ?? "—"})`,
+  }));
+}
+
 export interface RecordExecutionCommand {
   actorId: number;
   planWorkId: number;
