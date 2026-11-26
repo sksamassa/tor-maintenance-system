@@ -167,7 +167,7 @@ Expected: `tables_without_comment = 0`.
 pnpm db:seed
 ```
 
-Expected: the seed creates the worked examples listed in [§3.6](#36-worked-example-fixtures). It is idempotent — rerunning it restores the fixtures to their baseline without creating duplicates. It refuses to run unless the target database is `tor_dev` and `NODE_ENV` is not `production`. It prompts once for a development-only demo password of at least 12 characters and stores only Argon2id hashes; the plaintext is never written to disk.
+Expected: the seed creates the worked examples listed in [§3.6](#36-worked-example-fixtures). It is idempotent — rerunning it restores the fixtures to their baseline without creating duplicates. It refuses to run unless the target database is `tor_dev` and `NODE_ENV` is not `production`. It reads `SEED_PASSWORD` (default `tor-demo-password`) and stores only Argon2id hashes; the plaintext is never written to disk.
 
 ### 3.4 Start the app
 
@@ -189,7 +189,7 @@ Or open `http://127.0.0.1:3000/api/openapi.json` in a browser and paste the JSON
 
 ### 3.6 Worked-example fixtures
 
-Demo accounts (all use the demo password entered at seed time):
+Demo accounts (all share `SEED_PASSWORD`, default `tor-demo-password`):
 
 | Role | Account | Used in |
 |---|---|---|

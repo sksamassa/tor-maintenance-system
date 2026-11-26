@@ -1,31 +1,41 @@
 "use server";
 
-import { AuthError } from "next-auth";
 import { redirect } from "next/navigation";
 
-import { signIn, signOut } from "@/auth/config";
+import { authenticate } from "@/auth/config";
+import { endSession, startSession } from "@/auth/session";
 
 /**
  * Sign in with credentials.
  *
- * Auth.js signals success by throwing a redirect, so only AuthError is intercepted;
- * rethrowing everything else keeps that redirect working.
+ * Credentials are verified in-process (Argon2id) and a signed cookie session is issued.
+ * No third-party auth framework is involved, so a failure here has an honest cause.
  */
 export async function loginAction(formData: FormData): Promise<void> {
-  const email = String(formData.get("email") ?? "");
+  const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
 
-  try {
-    await signIn("credentials", { email, password, redirectTo: "/" });
-  } catch (error) {
-    if (error instanceof AuthError) {
-      redirect("/login?error=invalid");
-    }
-    throw error;
+  if (!email || !password) {
+    redirect("/login?error=empty");
   }
+
+  const user = await authenticate(email, password);
+  if (!user) {
+    redirect("/login?error=invalid");
+  }
+
+  await startSession({
+    uid: user.id,
+    email: user.email,
+    name: user.name,
+    roles: user.roles,
+  });
+
+  redirect("/");
 }
 
 /** Sign out and return to the login screen. */
 export async function logoutAction(): Promise<void> {
-  await signOut({ redirectTo: "/login" });
+  await endSession();
+  redirect("/login");
 }

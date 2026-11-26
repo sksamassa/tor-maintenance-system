@@ -141,13 +141,13 @@ and verify order and resources persist; attempt to delete a referenced work type
 - [X] T037 [US1] Implement API routes `app/api/v1/templates/route.ts`,
   `app/api/v1/templates/[id]/route.ts`, `app/api/v1/templates/[id]/works/route.ts`, and
   `app/api/v1/templates/[id]/works/[workId]/resources/route.ts`
-- [ ] T038 [P] [US1] Build the classifier screen `app/(app)/classifiers/page.tsx` with a tree view and
+- [X] T038 [P] [US1] Build the classifier screen `app/(app)/classifiers/page.tsx` with a tree view and
   create/edit dialogs using shadcn forms and the Zod schemas
 - [ ] T039 [P] [US1] Build the template authoring screen `app/(app)/templates/[id]/page.tsx` with ordered
   work rows, resource entry, and drag-free explicit sequencing
-- [ ] T040 [US1] Seed the worked example normative base in `db/seeds/normative.ts`: compressor model
+- [X] T040 [US1] Seed the worked example normative base in `db/seeds/normative.ts`: compressor model
   `Компрессор винтовой КВ-50`, works, `ТО-1 компрессора` (5 works), component templates, and resource types
-- [ ] T041 [US1] Record the use case → class → table → route rows for US1 in `docs/traceability.md`
+- [X] T041 [US1] Record the use case → class → table → route rows for US1 in `docs/traceability.md`
 
 **Checkpoint**: User Story 1 fully functional and independently demonstrable — this is the MVP
 
@@ -173,30 +173,30 @@ actual resources, then change a normative rule and verify the issued plan is unc
 
 ### Implementation for User Story 2
 
-- [ ] T045 [US2] Write a new migration from `pnpm db:migrate:create plans` creating `maintenance_plan` (constraint
+- [X] T045 [US2] Write a new migration from `pnpm db:migrate:create plans` creating `maintenance_plan` (constraint
   `ck_period_order`, exclusion constraint preventing overlapping non-closed plans per instance,
   `normative_snapshot jsonb`), `plan_work` (`ck_deviation_reason`, unique `(plan_id, seq)`),
   `work_execution`, and `resource_consumption`
-- [ ] T046 [US2] Write the PL/pgSQL plan-issue procedure in `db/functions/issue_plan.sql` that resolves
+- [X] T046 [US2] Write the PL/pgSQL plan-issue procedure in `db/functions/issue_plan.sql` that resolves
   applicable works, materialises `plan_work` rows, and stores `normative_snapshot` atomically
-- [ ] T047 [P] [US2] Implement plan repository in `src/db/repositories/plan.repository.ts` (draft creation,
+- [X] T047 [P] [US2] Implement plan repository in `src/db/repositories/plan.repository.ts` (draft creation,
   issue, read, works listing)
-- [ ] T048 [P] [US2] Implement execution repository in `src/db/repositories/execution.repository.ts`
+- [X] T048 [P] [US2] Implement execution repository in `src/db/repositories/execution.repository.ts`
   (execution rows and consumption rows, one execution per plan work)
-- [ ] T049 [US2] Implement the planning service in `src/domain/planning/service.ts` covering generation,
+- [X] T049 [US2] Implement the planning service in `src/domain/planning/service.ts` covering generation,
   issue, deviation recording, and emergency work creation with `created_outside_template = true`
-- [ ] T050 [P] [US2] Implement API routes `app/api/v1/plans/route.ts`, `app/api/v1/plans/[id]/route.ts`,
+- [X] T050 [P] [US2] Implement API routes `app/api/v1/plans/route.ts`, `app/api/v1/plans/[id]/route.ts`,
   `app/api/v1/plans/[id]/issue/route.ts` (issuing an already-issued plan returns `409`), and
   `app/api/v1/plans/[id]/close/route.ts` (only when every work is terminal)
-- [ ] T051 [P] [US2] Implement API routes `app/api/v1/plans/[id]/works/[...]/route.ts` for work updates and
+- [X] T051 [P] [US2] Implement API routes `app/api/v1/plans/[id]/works/[...]/route.ts` for work updates and
   `app/api/v1/plans/[id]/works/[workId]/execution/route.ts` for execution recording
 - [ ] T052 [P] [US2] Build the plan screen `app/(app)/plans/[id]/page.tsx` showing planned versus actual
   with status badges distinguishing `Внеплановый`, `Отложено`, `Отменено`, `Выполнено`
 - [ ] T053 [P] [US2] Build the plan generation dialog `app/(app)/plans/new/page.tsx` (instance + period,
   generate, then issue)
-- [ ] T054 [US2] Seed worked examples in `db/seeds/planning.ts`: instance `НЦ-100 № 0007`, a plan fragment
+- [X] T054 [US2] Seed worked examples in `db/seeds/planning.ts`: instance `НЦ-100 № 0007`, a plan fragment
   for 2027-01-01 – 2027-03-31, and work-accounting records (DR-008)
-- [ ] T055 [US2] Record the US2 rows in `docs/traceability.md`
+- [X] T055 [US2] Record the US2 rows in `docs/traceability.md`
 
 **Checkpoint**: User Stories 1 and 2 both work independently; US2 is the first story that produces
 operational value
@@ -222,10 +222,10 @@ out-of-range values, and verify only the out-of-range value is flagged and the i
 
 ### Implementation for User Story 3
 
-- [ ] T059 [US3] Write a new migration from `pnpm db:migrate:create parameters` creating `parameter_def`, `parameter_constraint`
+- [X] T059 [US3] Write a new migration from `pnpm db:migrate:create parameters` creating `parameter_def`, `parameter_constraint`
   (shape CHECKs per `kind`; at most one active `range` and one active `enum_set`), `parameter_reading`
   (exactly one value column populated), `fault_type`, and `fault_record`
-- [ ] T060 [US3] Write the PL/pgSQL function `evaluate_parameter_value` and the
+- [X] T060 [US3] Write the PL/pgSQL function `evaluate_parameter_value` and the
   `parameter_reading` BEFORE INSERT/UPDATE trigger in `db/functions/evaluate_parameter_value.sql`
 - [ ] T061 [P] [US3] Implement parameter repository in `src/db/repositories/parameter.repository.ts`
   (definitions, constraints, readings, faults)

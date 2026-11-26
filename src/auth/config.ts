@@ -1,76 +1,70 @@
 import { verify } from "@node-rs/argon2";
-import NextAuth from "next-auth";
-import Credentials from "next-auth/providers/credentials";
 
 import { getDb } from "@/db/client";
 import type { RoleCode } from "@/shared/zod-primitives";
 
 /**
- * Auth.js v5 configuration: credentials provider with Argon2id verification.
+ * Credential checking and role resolution.
  *
- * Sessions are JWT-backed cookies named tor_session. Every privileged operation must
- * still call requireRole() server-side; the session only establishes identity.
- *
- * Role resolution: role assignments are introduced with the organization model
- * (Phase 6, T072 creates role/role_assignment). Until then the claim is empty, which
- * is fail-closed — no role means no privileged access.
+ * Deliberately framework-free: the same two functions are used by the sign-in action
+ * and by the /api/v1/auth/diagnose endpoint, so what the diagnostic reports is exactly
+ * what login does.
  */
-export const { handlers, auth, signIn, signOut } = NextAuth({
-  session: { strategy: "jwt" },
-  pages: { signIn: "/login" },
-  trustHost: true,
-  providers: [
-    Credentials({
-      name: "Учётная запись",
-      credentials: {
-        email: { label: "Электронная почта", type: "email" },
-        password: { label: "Пароль", type: "password" },
-      },
-      authorize: async (credentials) => {
-        const email = typeof credentials?.email === "string" ? credentials.email : "";
-        const password = typeof credentials?.password === "string" ? credentials.password : "";
 
-        if (!email || !password) {
-          return null;
-        }
+export interface AuthenticatedUser {
+  id: number;
+  email: string;
+  name: string;
+  roles: RoleCode[];
+}
 
-        const user = await getDb()
-          .selectFrom("app_user")
-          .select(["id", "email", "password_hash", "display_name", "is_active"])
-          .where("email", "=", email.toLowerCase())
-          .executeTakeFirst();
+/** Look up an active account and verify its password; null when either fails. */
+export async function authenticate(
+  email: string,
+  password: string,
+): Promise<AuthenticatedUser | null> {
+  const user = await getDb()
+    .selectFrom("app_user")
+    .select(["id", "email", "password_hash", "display_name", "is_active"])
+    .where("email", "=", email.trim().toLowerCase())
+    .executeTakeFirst();
 
-        if (!user || !user.is_active) {
-          return null;
-        }
+  if (!user || !user.is_active) {
+    return null;
+  }
 
-        const passwordOk = await verify(user.password_hash, password);
-        if (!passwordOk) {
-          return null;
-        }
+  const passwordOk = await verify(user.password_hash, password);
+  if (!passwordOk) {
+    return null;
+  }
 
-        const roles: RoleCode[] = [];
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.display_name,
+    roles: await resolveRoles(user.id),
+  };
+}
 
-        return {
-          id: String(user.id),
-          email: user.email,
-          name: user.display_name,
-          roles,
-        };
-      },
-    }),
-  ],
-  callbacks: {
-    jwt({ token, user }) {
-      if (user) {
-        token.uid = String(user.id);
-        token.roles = user.roles ?? [];
-      }
-      return token;
-    },
-    session({ session, token }) {
-      session.user.roles = token.roles ?? [];
-      return session;
-    },
-  },
-});
+/** Resolve the active, currently-valid roles assigned to a user. */
+export async function resolveRoles(userId: number): Promise<RoleCode[]> {
+  const assignments = await getDb()
+    .selectFrom("role_assignment")
+    .innerJoin("role", "role.id", "role_assignment.role_id")
+    .select(["role.code"])
+    .where("role_assignment.user_id", "=", userId)
+    .where("role.is_active", "=", true)
+    .where((eb) =>
+      eb.or([
+        eb("role_assignment.valid_to", "is", null),
+        eb(
+          "role_assignment.valid_to",
+          ">=",
+          eb.val(new Date().toISOString().slice(0, 10)),
+        ),
+      ]),
+    )
+    .execute();
+
+  return assignments.map((row) => row.code as RoleCode);
+}

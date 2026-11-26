@@ -16,33 +16,33 @@
 
 | Требование | Вариант использования | Класс (design) | Сущность ER | Скрипт метаданных | Операция OpenAPI | Реализация | Статус |
 |---|---|---|---|---|---|---|---|
-| FR-001 | Ведение классификаторов и справочников | Classifier | `tor_classifier` | `0003_classifier_work_type.sql` | `listClassifiers`, `createClassifier` | `src/domain/objects`, `app/api/v1/classifiers` | planned |
-| FR-002 | Ведение классификаторов и справочников | EquipmentInstance | `equipment_instance` | `0003_classifier_work_type.sql` | `createInstance` | `src/domain/objects` | planned |
-| FR-003 | Ведение классификаторов и справочников | EquipmentInstance | `equipment_instance` | `0003_classifier_work_type.sql` | `createInstance` | `src/domain/objects` | planned |
+| FR-001 | Ведение классификаторов и справочников | Classifier | `tor_classifier` | `1795712980000_classifier_work_type.sql` | `listClassifiers`, `createClassifier` | `src/domain/objects`, `app/api/v1/classifiers` | built |
+| FR-002 | Ведение классификаторов и справочников | EquipmentInstance | `equipment_instance` | `1795712980000_classifier_work_type.sql` | `createInstance` | `src/domain/objects` | planned |
+| FR-003 | Ведение классификаторов и справочников | EquipmentInstance | `equipment_instance` | `1795712980000_classifier_work_type.sql` | `createInstance` | `src/domain/objects` | planned |
 | FR-004 | Редактирование параметров объектов | ParameterDef | `parameter_def` | `0006_parameters.sql` | `createParameter` | `src/domain/params` | planned |
-| FR-005 | Ведение классификаторов и справочников | WorkType | `work_type` | `0003_classifier_work_type.sql` | `listWorkTypes` | `src/domain/normative` | planned |
-| FR-006 | Формирование шаблонов ТОР | MaintenanceTemplate, TemplateWork | `maintenance_template`, `template_work` | `0004_templates.sql` | `createTemplate`, `appendTemplateWork` | `src/domain/normative` | planned |
-| FR-007 | Формирование шаблонов ТОР | MaintenanceTemplate | `maintenance_template` | `0004_templates.sql` | `createTemplate` | `src/domain/normative` | planned |
-| FR-008 | Формирование шаблонов ТОР | NormativeRule | `normative_rule` | `0004_templates.sql` | `createRule` | `src/domain/normative` | planned |
-| FR-009 | Ведение классификаторов и справочников | WorkType | `work_type` | `0003_classifier_work_type.sql` | `deleteWorkType` (409) | `src/domain/normative` | planned |
-| FR-010 | Настройка модели ТОР | MaintenancePlan | `maintenance_plan` | `0005_plans.sql` | `issuePlan` | `src/domain/planning` | planned |
+| FR-005 | Ведение классификаторов и справочников | WorkType | `work_type` | `1795712980000_classifier_work_type.sql` | `listWorkTypes` | `src/domain/normative` | built |
+| FR-006 | Формирование шаблонов ТОР | MaintenanceTemplate, TemplateWork | `maintenance_template`, `template_work` | `1795712981000_templates.sql` | `createTemplate`, `appendTemplateWork` | `src/domain/normative` | built |
+| FR-007 | Формирование шаблонов ТОР | MaintenanceTemplate | `maintenance_template` | `1795712981000_templates.sql` | `createTemplate` | `src/domain/normative` | built |
+| FR-008 | Формирование шаблонов ТОР | NormativeRule | `normative_rule` | `1795712981000_templates.sql` | `createRule` | `src/domain/normative` | planned |
+| FR-009 | Ведение классификаторов и справочников | WorkType | `work_type` | `1795712980000_classifier_work_type.sql` | `deleteWorkType` (409) | `src/domain/normative` | built |
+| FR-010 | Настройка модели ТОР | MaintenancePlan | `maintenance_plan` | `1795712983000_plans.sql` | `issuePlan` | `src/domain/planning` | planned |
 | FR-011 | Редактирование параметров объектов | ParameterConstraint | `parameter_constraint` | `0006_parameters.sql` | `createParameterConstraint` | `src/domain/params` | planned |
 | FR-012 | Редактирование параметров объектов | ParameterReading | `parameter_reading` | `0006_parameters.sql` | `createReading` | `src/domain/params` | planned |
 | FR-013 | Редактирование параметров объектов | ParameterReading | `parameter_reading` | `0006_parameters.sql` | `createReading` (422) | `src/domain/params` | planned |
 | FR-014 | Редактирование параметров объектов | ParameterReading | `parameter_reading` | `0006_parameters.sql` | `listReadings` | `src/domain/params` | planned |
 | FR-015 | Редактирование параметров объектов | FaultRecord | `fault_record` | `0006_parameters.sql` | `createFault` | `src/domain/params` | planned |
-| FR-016 | Планирование и учёт ТОР | MaintenancePlan | `maintenance_plan` | `0005_plans.sql` | `createPlan`, `listPlanWorks` | `src/domain/planning` | planned |
-| FR-017 | Планирование и учёт ТОР | WorkExecution | `work_execution` | `0005_plans.sql` | `recordExecution` | `src/domain/planning` | planned |
-| FR-018 | Планирование и учёт ТОР | PlanWork | `plan_work` | `0005_plans.sql` | `updatePlanWork` | `src/domain/planning` | planned |
-| FR-019 | Планирование и учёт ТОР | PlanWork | `plan_work` | `0005_plans.sql` | `addEmergencyWork` | `src/domain/planning` | planned |
-| FR-020 | Планирование и учёт ТОР | PlanWork, ResourceConsumption | `resource_consumption` | `0005_plans.sql` | `getPlan` | `src/domain/planning` | planned |
-| FR-021 | Настройка модели ТОР | Role | `role` | `0007_org_model.sql` | `createRole` | `src/domain/org` | planned |
-| FR-022 | Настройка модели ТОР | RoleConstraint | `role_constraint` | `0007_org_model.sql` | `createRoleConstraint` | `src/domain/org` | planned |
-| FR-023 | Настройка модели ТОР | RoleAssignment | `role_assignment` | `0007_org_model.sql` | `createRoleAssignment` (409) | `src/domain/org` | planned |
-| FR-024 | Настройка модели ТОР | OrgVariant | `org_variant` | `0007_org_model.sql` | `activateOrgVariant` | `src/domain/org` | planned |
+| FR-016 | Планирование и учёт ТОР | MaintenancePlan | `maintenance_plan` | `1795712983000_plans.sql` | `createPlan`, `listPlanWorks` | `src/domain/planning` | planned |
+| FR-017 | Планирование и учёт ТОР | WorkExecution | `work_execution` | `1795712983000_plans.sql` | `recordExecution` | `src/domain/planning` | planned |
+| FR-018 | Планирование и учёт ТОР | PlanWork | `plan_work` | `1795712983000_plans.sql` | `updatePlanWork` | `src/domain/planning` | planned |
+| FR-019 | Планирование и учёт ТОР | PlanWork | `plan_work` | `1795712983000_plans.sql` | `addEmergencyWork` | `src/domain/planning` | planned |
+| FR-020 | Планирование и учёт ТОР | PlanWork, ResourceConsumption | `resource_consumption` | `1795712983000_plans.sql` | `getPlan` | `src/domain/planning` | planned |
+| FR-021 | Настройка модели ТОР | Role | `role` | `1795712985000_roles.sql` | `createRole` | `src/domain/org` | planned |
+| FR-022 | Настройка модели ТОР | RoleConstraint | `role_constraint` | `1795712985000_roles.sql` | `createRoleConstraint` | `src/domain/org` | planned |
+| FR-023 | Настройка модели ТОР | RoleAssignment | `role_assignment` | `1795712985000_roles.sql` | `createRoleAssignment` (409) | `src/domain/org` | planned |
+| FR-024 | Настройка модели ТОР | OrgVariant | `org_variant` | `1795712985000_roles.sql` | `activateOrgVariant` | `src/domain/org` | planned |
 | FR-025 | (все) | AppUser, Role | `app_user`, `role_assignment` | `1795712974813_users_audit.sql` | все (global `security`) | `src/auth` | planned |
-| FR-026 | Ведение нормативных данных | AuditLog | `audit_log` | `1795712974813_users_audit.sql` | `listAuditLog` | `db/migrations` (trigger) | planned |
-| FR-027 | (все) | — | — | `docs/glossary.md` | описания схем | `docs/glossary.md` | planned |
+| FR-026 | Ведение нормативных данных | AuditLog | `audit_log` | `1795712974813_users_audit.sql` | `listAuditLog` | `db/migrations` (trigger) | built |
+| FR-027 | (все) | — | — | `docs/glossary.md` | описания схем | `docs/glossary.md` | built |
 
 ## Требования к отчёту
 
@@ -65,3 +65,4 @@
 1. Меняете требование — обновите все затронутые строки, не только самую правую.
 2. Переводите статус в `built` только после прохождения соответствующего теста.
 3. Новые сущности добавляйте в раздел выше вместе с миграцией, которая их создаёт.
+

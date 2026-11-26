@@ -1,6 +1,4 @@
-import type { Session } from "next-auth";
-
-import { auth } from "@/auth/config";
+import { readSession } from "@/auth/session";
 import { ForbiddenError, UnauthorizedError } from "@/shared/errors";
 import type { RoleCode } from "@/shared/zod-primitives";
 
@@ -17,27 +15,19 @@ export interface Actor {
   roles: RoleCode[];
 }
 
-/** Map an Auth.js session to an Actor, or null when it carries no usable identity. */
-function sessionToActor(session: Session | null): Actor | null {
-  const user = session?.user;
-  const id = Number(user?.id ?? Number.NaN);
-  const hasValidId = Number.isFinite(id) && id > 0;
-
-  if (!user || !hasValidId) {
+/** Read the current session, or null when unauthenticated. */
+export async function getActor(): Promise<Actor | null> {
+  const session = await readSession();
+  if (!session) {
     return null;
   }
 
   return {
-    id,
-    email: user.email ?? "",
-    displayName: user.name ?? "",
-    roles: user.roles ?? [],
+    id: session.uid,
+    email: session.email,
+    displayName: session.name,
+    roles: session.roles,
   };
-}
-
-/** Read the current session, or null when unauthenticated. */
-export async function getActor(): Promise<Actor | null> {
-  return sessionToActor(await auth());
 }
 
 /**

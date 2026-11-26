@@ -76,7 +76,7 @@ export default tseslint.config(
   },
   {
     // Node scripts are plain ESM without TypeScript's ambient globals.
-    files: ["scripts/**/*.{mjs,cjs}", "db/scripts/**/*.{mjs,cjs}", "*.config.mjs"],
+    files: ["scripts/**/*.{mjs,cjs}", "db/scripts/**/*.{mjs,cjs}", "db/seeds/**/*.{mjs,cjs}", "*.config.mjs"],
     languageOptions: {
       globals: {
         console: "readonly",

@@ -21,7 +21,7 @@
     "db:migrate": "node --env-file-if-exists=.env node_modules/node-pg-migrate/bin/node-pg-migrate.js up -m db/migrations",
     "db:migrate:down": "node --env-file-if-exists=.env node_modules/node-pg-migrate/bin/node-pg-migrate.js down -m db/migrations",
     "db:migrate:create": "node --env-file-if-exists=.env node_modules/node-pg-migrate/bin/node-pg-migrate.js create -m db/migrations --migration-file-language sql",
-    "db:seed": "node --env-file-if-exists=.env --import tsx db/seeds/index.ts",
+    "db:seed": "node --env-file-if-exists=.env db/seeds/index.mjs",
     "quality-gate": "node scripts/quality-gate.mjs"
   },
   "dependencies": {

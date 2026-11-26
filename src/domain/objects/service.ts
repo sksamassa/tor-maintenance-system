@@ -85,6 +85,17 @@ export async function listClassifierSubtree(id: number): Promise<ClassifierRow[]
   return repo.listSubtree(getDb(), id);
 }
 
+/** Active equipment models and articles — the nodes a maintenance template can attach to. */
+export async function listEquipmentModels(): Promise<ClassifierRow[]> {
+  return getDb()
+    .selectFrom("tor_classifier")
+    .select(["id", "parent_id", "code", "name", "kind", "path", "is_active"])
+    .where("kind", "in", ["model", "article"])
+    .where("is_active", "=", true)
+    .orderBy("name", "asc")
+    .execute();
+}
+
 export interface UpdateClassifierCommand {
   actorId: number;
   id: number;
