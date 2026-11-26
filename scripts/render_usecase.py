@@ -39,6 +39,7 @@ AREAS = [
     ("Классификаторы объектов", ("classifiers",)),
     ("Виды работ и шаблоны", ("work-types", "templates")),
     ("Планы и учёт выполнения", ("plans",)),
+    ("Организация ТОР", ("roles", "role-constraints", "role-assignments")),
     ("Служебные", ("health", "auth")),
 ]
 

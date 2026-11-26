@@ -14,11 +14,16 @@ import re
 
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
 from docx.shared import Mm, Pt
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
-TEMPLATE = ROOT / "2378__МОПИС_задание_3.2.docx"
+# The pristine title page, never the deliverable: publishing writes the assembled report
+# into the deliverable, so reading the template from there would append the report to
+# itself on every rebuild.
+TEMPLATE = ROOT / "docs" / "report" / "template-title-page.backup.docx"
 OUTPUT = ROOT / "docs" / "report" / "draft-report.docx"
 
 SECTIONS = [
@@ -105,7 +110,7 @@ def add_code(document: Document, lines: list[str]) -> None:
 def parse_table_row(line: str) -> list[str]:
     """Split a markdown table row into stripped cells."""
     cells = line.strip().strip("|").split("|")
-    return [re.sub(r"[`*_]", "", cell).strip() for cell in cells]
+    return [re.sub(r"[`*]", "", cell).strip() for cell in cells]
 
 
 def is_separator(cells: list[str]) -> bool:
@@ -249,7 +254,7 @@ def add_markdown(document: Document, path: Path, skip_title: bool = False) -> tu
             flush_text()
             flush_item()
             level = len(line) - len(line.lstrip("#"))
-            heading_text = re.sub(r"[`*_]", "", line.lstrip("# ").strip())
+            heading_text = re.sub(r"[`*]", "", line.lstrip("# ").strip())
             # A numbered section title is already emitted by the caller, so the file's
             # own top-level heading would appear twice.
             if skip_title and level == 1 and not skipped_title:
@@ -258,7 +263,7 @@ def add_markdown(document: Document, path: Path, skip_title: bool = False) -> tu
             add_heading(document, heading_text, level)
             blocks += 1
         else:
-            content = re.sub(r"[`*_]", "", line.strip())
+            content = re.sub(r"[`*]", "", line.strip())
             if re.match(r"^(\d+[.)]|[-*])\s+", content):
                 # A list item is a paragraph of its own: joining it into the surrounding
                 # text turns a numbered flow into an unreadable run-on sentence.
@@ -279,6 +284,18 @@ def add_markdown(document: Document, path: Path, skip_title: bool = False) -> tu
 
     return (blocks, tables, listings + figures[0])
 
+
+def request_field_update(document: Document) -> None:
+    """Ask Word to refresh fields (the table of contents) when the file is opened.
+
+    The template ships an unpopulated TOC field, and python-docx cannot compute page
+    numbers. Setting w:updateFields makes Word rebuild the field on open instead of
+    leaving an empty «Содержание» page.
+    """
+    settings = document.settings.element
+    for existing in settings.findall(qn("w:updateFields")):
+        settings.remove(existing)
+    settings.append(OxmlElement("w:updateFields"))
 
 def add_front_matter(document: Document) -> None:
     add_heading(document, "АННОТАЦИЯ", 1)
@@ -307,6 +324,7 @@ def main() -> None:
 
     document = Document(str(TEMPLATE))
     configure(document)
+    request_field_update(document)
     add_front_matter(document)
 
     totals = {"blocks": 2, "tables": 0, "listings": 0}

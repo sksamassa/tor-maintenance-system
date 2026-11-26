@@ -292,7 +292,17 @@
         }
       ],
       "operations": [
-        "listRolesWithHolders()"
+        "createConstraintAction()",
+        "deleteConstraintAction()",
+        "assignRoleAction()",
+        "listRolesWithHolders()",
+        "listConstraints()",
+        "createConstraint()",
+        "deleteConstraint()",
+        "listAssignments()",
+        "createAssignment()",
+        "listOrgVariants()",
+        "listActiveUsers()"
       ]
     }
   ]

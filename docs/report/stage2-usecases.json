@@ -73,6 +73,36 @@
       "actor": "Администратор, Планировщик"
     },
     {
+      "url": "/api/v1/role-assignments",
+      "method": "GET",
+      "action": "просмотр",
+      "actor": "Администратор"
+    },
+    {
+      "url": "/api/v1/role-assignments",
+      "method": "POST",
+      "action": "создание",
+      "actor": "Администратор"
+    },
+    {
+      "url": "/api/v1/role-constraints",
+      "method": "GET",
+      "action": "просмотр",
+      "actor": "Администратор, Методист"
+    },
+    {
+      "url": "/api/v1/role-constraints",
+      "method": "POST",
+      "action": "создание",
+      "actor": "Администратор, Методист"
+    },
+    {
+      "url": "/api/v1/roles",
+      "method": "GET",
+      "action": "просмотр",
+      "actor": "любой аутентифицированный пользователь"
+    },
+    {
       "url": "/api/v1/templates/[id]",
       "method": "GET",
       "action": "просмотр",
