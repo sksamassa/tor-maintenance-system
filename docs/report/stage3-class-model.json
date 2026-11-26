@@ -1,0 +1,299 @@
+{
+  "contexts": [
+    {
+      "title": "Объекты ТОР",
+      "classes": [
+        {
+          "name": "tor_classifier",
+          "attributes": [
+            "id",
+            "parent_id",
+            "code",
+            "name",
+            "kind",
+            "path",
+            "is_active"
+          ]
+        },
+        {
+          "name": "equipment_instance",
+          "attributes": [
+            "id",
+            "classifier_id",
+            "identification_type",
+            "serial_number",
+            "batch_ref",
+            "status",
+            "commissioned_at",
+            "retired_at"
+          ]
+        }
+      ],
+      "operations": [
+        "createClassifierAction()",
+        "createClassifier()",
+        "listClassifierChildren()",
+        "listClassifierSubtree()",
+        "listEquipmentModels()",
+        "listInstances()",
+        "updateClassifier()"
+      ]
+    },
+    {
+      "title": "Нормативные данные",
+      "classes": [
+        {
+          "name": "work_type",
+          "attributes": [
+            "id",
+            "parent_id",
+            "code",
+            "name",
+            "is_active"
+          ]
+        },
+        {
+          "name": "maintenance_template",
+          "attributes": [
+            "id",
+            "target_kind",
+            "classifier_id",
+            "component_ref",
+            "name",
+            "version",
+            "status",
+            "valid_from",
+            "valid_to"
+          ]
+        },
+        {
+          "name": "template_work",
+          "attributes": [
+            "id",
+            "template_id",
+            "work_type_id",
+            "seq",
+            "interval_days",
+            "duration_hours",
+            "note"
+          ]
+        },
+        {
+          "name": "template_work_resource",
+          "attributes": [
+            "id",
+            "template_work_id",
+            "resource_type_id",
+            "quantity"
+          ]
+        },
+        {
+          "name": "resource_type",
+          "attributes": [
+            "id",
+            "code",
+            "name",
+            "unit"
+          ]
+        },
+        {
+          "name": "normative_rule",
+          "attributes": [
+            "id",
+            "scope_kind",
+            "scope_id",
+            "rule_kind",
+            "expression",
+            "period_days",
+            "valid_from",
+            "valid_to",
+            "version"
+          ]
+        }
+      ],
+      "operations": [
+        "appendWorkAction()",
+        "addResourceAction()",
+        "createWorkType()",
+        "listWorkTypes()",
+        "deleteWorkType()",
+        "deactivateWorkType()",
+        "createTemplate()",
+        "getTemplate()",
+        "listTemplatesByModel()",
+        "listTemplateWorks()",
+        "updateTemplate()",
+        "appendTemplateWork()",
+        "addTemplateWorkResource()",
+        "listTemplateResources()",
+        "listResourceTypes()",
+        "listTemplateWorkOptions()"
+      ]
+    },
+    {
+      "title": "Параметры и контроль",
+      "classes": [
+        {
+          "name": "parameter_def",
+          "attributes": [
+            "id",
+            "classifier_id",
+            "code",
+            "name",
+            "unit",
+            "value_type",
+            "is_required"
+          ]
+        },
+        {
+          "name": "parameter_constraint",
+          "attributes": [
+            "id",
+            "parameter_def_id",
+            "kind",
+            "min_value",
+            "max_value",
+            "enum_values",
+            "tolerance",
+            "effective_from"
+          ]
+        },
+        {
+          "name": "parameter_reading",
+          "attributes": [
+            "id",
+            "instance_id",
+            "parameter_def_id",
+            "value_num",
+            "value_text",
+            "value_bool",
+            "measured_at",
+            "source",
+            "in_tolerance",
+            "violation_reason"
+          ]
+        },
+        {
+          "name": "fault_type",
+          "attributes": [
+            "id",
+            "code",
+            "name",
+            "is_active"
+          ]
+        },
+        {
+          "name": "fault_record",
+          "attributes": [
+            "id",
+            "instance_id",
+            "fault_type_id",
+            "work_type_id",
+            "detected_at",
+            "note"
+          ]
+        }
+      ],
+      "operations": [
+        "listParameters()",
+        "listRecentReadings()"
+      ]
+    },
+    {
+      "title": "Планирование и учёт",
+      "classes": [
+        {
+          "name": "maintenance_plan",
+          "attributes": [
+            "id",
+            "instance_id",
+            "period_start",
+            "period_end",
+            "state",
+            "normative_snapshot",
+            "issued_at",
+            "issued_by"
+          ]
+        },
+        {
+          "name": "plan_work",
+          "attributes": [
+            "id",
+            "plan_id",
+            "work_type_id",
+            "template_id",
+            "seq",
+            "due_date",
+            "due_interval_days",
+            "required_resources",
+            "status",
+            "deviation_reason",
+            "created_outside_template"
+          ]
+        },
+        {
+          "name": "work_execution",
+          "attributes": [
+            "id",
+            "plan_work_id",
+            "executed_at",
+            "performed_by",
+            "note"
+          ]
+        },
+        {
+          "name": "resource_consumption",
+          "attributes": [
+            "id",
+            "work_execution_id",
+            "resource_type_id",
+            "quantity"
+          ]
+        }
+      ],
+      "operations": [
+        "generatePlanAction()",
+        "recordExecutionAction()",
+        "createPlan()",
+        "getPlan()",
+        "listPlansByInstance()",
+        "listPlanWorks()",
+        "issuePlan()",
+        "closePlan()",
+        "updatePlanWork()",
+        "addEmergencyWork()",
+        "listOpenWorkOptions()",
+        "recordExecution()"
+      ]
+    },
+    {
+      "title": "Организация ТОР",
+      "classes": [
+        {
+          "name": "role",
+          "attributes": [
+            "id",
+            "code",
+            "name",
+            "is_active"
+          ]
+        },
+        {
+          "name": "role_assignment",
+          "attributes": [
+            "id",
+            "role_id",
+            "user_id",
+            "scope_kind",
+            "scope_id",
+            "valid_from",
+            "valid_to"
+          ]
+        }
+      ],
+      "operations": [
+        "listRolesWithHolders()"
+      ]
+    }
+  ]
+}

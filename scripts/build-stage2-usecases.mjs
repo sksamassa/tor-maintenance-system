@@ -128,6 +128,12 @@ lines.push(
 mkdirSync("docs/report", { recursive: true });
 writeFileSync("docs/report/stage2-usecases.md", lines.join("\n"), "utf8");
 
+// Machine-readable form for the figure renderer (scripts/render_usecase.py).
+writeFileSync(
+  "docs/report/stage2-usecases.json",
+  JSON.stringify({ useCases: rows.map(({ url, method, action, actor }) => ({ url, method, action, actor })) }, null, 2),
+  "utf8",
+);
 console.log(`routes: ${byUrl.size}`);
 console.log(`use cases: ${rows.length}`);
 const actors = new Set(rows.map((row) => row.actor));

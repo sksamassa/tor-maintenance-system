@@ -25,9 +25,12 @@ SECTIONS = [
     ("docs/report/00-abbreviations.md", None),
     ("docs/report/01-analysis.md", "1. Анализ исходных данных"),
     ("docs/report/stage2-usecases.md", "2. Функциональные требования"),
+    ("docs/report/02-figure.md", None),
     ("docs/report/02-usecase-details.md", None),
     ("docs/report/stage3-class-model.md", "3. Модель классов этапа проектирования"),
+    ("docs/report/03-figure.md", None),
     ("docs/report/03b-class-descriptions.md", None),
+    ("docs/report/04-figure.md", None),
     ("docs/report/stage4-description.md", "4. Модель хранения"),
     ("docs/report/04b-entity-descriptions.md", None),
     ("docs/report/section-testing.md", "5. Тестирование"),
@@ -129,12 +132,21 @@ def add_table(document: Document, rows: list[list[str]]) -> None:
     document.add_paragraph()
 
 
+def add_figure(document: Document, path: Path) -> bool:
+    """Insert a figure at the full text width, keeping its caption with it."""
+    if not path.exists():
+        return False
+    document.add_picture(str(path), width=Mm(165))
+    document.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+    return True
+
 def add_markdown(document: Document, path: Path, skip_title: bool = False) -> tuple[int, int, int]:
     """Convert a generated markdown file; returns (blocks, tables, code blocks)."""
     if not path.exists():
         return (0, 0, 0)
 
     blocks = tables = listings = 0
+    figures = [0]
     skipped_title = False
     in_code = False
     code_buffer: list[str] = []
@@ -163,6 +175,13 @@ def add_markdown(document: Document, path: Path, skip_title: bool = False) -> tu
 
         if in_code:
             code_buffer.append(line)
+            continue
+
+        if line.startswith("!["):
+            flush_table()
+            match = re.match(r"!\[[^\]]*\]\(([^)]+)\)", line)
+            if match and add_figure(document, path.parent / match.group(1)):
+                figures[0] += 1
             continue
 
         if line.startswith("|"):
@@ -194,7 +213,7 @@ def add_markdown(document: Document, path: Path, skip_title: bool = False) -> tu
         add_code(document, code_buffer)
         listings += 1
 
-    return (blocks, tables, listings)
+    return (blocks, tables, listings + figures[0])
 
 
 def add_front_matter(document: Document) -> None:

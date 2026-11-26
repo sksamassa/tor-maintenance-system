@@ -122,6 +122,19 @@ writeFileSync(
   "utf8",
 );
 
+// Machine-readable form for the figure renderer (scripts/render_diagrams.py).
+writeFileSync(
+  "docs/report/er-diagram.json",
+  JSON.stringify(
+    {
+      columns: Object.fromEntries(byTable),
+      edges: foreignKeys.rows.map((fk) => [fk.source_table, fk.target_table]),
+    },
+    null,
+    2,
+  ),
+  "utf8",
+);
 console.log(`tables: ${tables.rows.length}`);
 console.log(`columns: ${columns.rows.length}`);
 console.log(`foreign keys: ${foreignKeys.rows.length}`);

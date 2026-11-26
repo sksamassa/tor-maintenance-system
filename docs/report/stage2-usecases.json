@@ -1,0 +1,142 @@
+{
+  "useCases": [
+    {
+      "url": "/api/v1/classifiers/[id]",
+      "method": "GET",
+      "action": "просмотр",
+      "actor": "Администратор, Методист"
+    },
+    {
+      "url": "/api/v1/classifiers/[id]",
+      "method": "PATCH",
+      "action": "изменение",
+      "actor": "Администратор, Методист"
+    },
+    {
+      "url": "/api/v1/classifiers",
+      "method": "GET",
+      "action": "просмотр",
+      "actor": "Администратор, Методист"
+    },
+    {
+      "url": "/api/v1/classifiers",
+      "method": "POST",
+      "action": "создание",
+      "actor": "Администратор, Методист"
+    },
+    {
+      "url": "/api/v1/plans/[id]/close",
+      "method": "POST",
+      "action": "создание",
+      "actor": "Администратор, Планировщик"
+    },
+    {
+      "url": "/api/v1/plans/[id]/issue",
+      "method": "POST",
+      "action": "создание",
+      "actor": "Администратор, Планировщик"
+    },
+    {
+      "url": "/api/v1/plans/[id]",
+      "method": "GET",
+      "action": "просмотр",
+      "actor": "любой аутентифицированный пользователь"
+    },
+    {
+      "url": "/api/v1/plans/[id]/works/[workId]/execution",
+      "method": "POST",
+      "action": "создание",
+      "actor": "Администратор, Планировщик, Инженер, Исполнитель"
+    },
+    {
+      "url": "/api/v1/plans/[id]/works/[workId]",
+      "method": "PATCH",
+      "action": "изменение",
+      "actor": "Администратор, Планировщик, Инженер"
+    },
+    {
+      "url": "/api/v1/plans/[id]/works",
+      "method": "POST",
+      "action": "создание",
+      "actor": "Администратор, Планировщик, Инженер"
+    },
+    {
+      "url": "/api/v1/plans",
+      "method": "GET",
+      "action": "просмотр",
+      "actor": "Администратор, Планировщик"
+    },
+    {
+      "url": "/api/v1/plans",
+      "method": "POST",
+      "action": "создание",
+      "actor": "Администратор, Планировщик"
+    },
+    {
+      "url": "/api/v1/templates/[id]",
+      "method": "GET",
+      "action": "просмотр",
+      "actor": "Администратор, Методист"
+    },
+    {
+      "url": "/api/v1/templates/[id]",
+      "method": "PATCH",
+      "action": "изменение",
+      "actor": "Администратор, Методист"
+    },
+    {
+      "url": "/api/v1/templates/[id]/works/[workId]/resources",
+      "method": "POST",
+      "action": "создание",
+      "actor": "Администратор, Методист"
+    },
+    {
+      "url": "/api/v1/templates/[id]/works",
+      "method": "GET",
+      "action": "просмотр",
+      "actor": "Администратор, Методист"
+    },
+    {
+      "url": "/api/v1/templates/[id]/works",
+      "method": "POST",
+      "action": "создание",
+      "actor": "Администратор, Методист"
+    },
+    {
+      "url": "/api/v1/templates",
+      "method": "GET",
+      "action": "просмотр",
+      "actor": "Администратор, Методист"
+    },
+    {
+      "url": "/api/v1/templates",
+      "method": "POST",
+      "action": "создание",
+      "actor": "Администратор, Методист"
+    },
+    {
+      "url": "/api/v1/work-types/[id]",
+      "method": "PATCH",
+      "action": "изменение",
+      "actor": "Администратор, Методист"
+    },
+    {
+      "url": "/api/v1/work-types/[id]",
+      "method": "DELETE",
+      "action": "удаление",
+      "actor": "Администратор, Методист"
+    },
+    {
+      "url": "/api/v1/work-types",
+      "method": "GET",
+      "action": "просмотр",
+      "actor": "Администратор, Методист"
+    },
+    {
+      "url": "/api/v1/work-types",
+      "method": "POST",
+      "action": "создание",
+      "actor": "Администратор, Методист"
+    }
+  ]
+}

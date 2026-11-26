@@ -1,0 +1,1166 @@
+{
+  "columns": {
+    "app_user": [
+      {
+        "table_name": "app_user",
+        "column_name": "id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": true
+      },
+      {
+        "table_name": "app_user",
+        "column_name": "email",
+        "data_type": "USER-DEFINED",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "app_user",
+        "column_name": "password_hash",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "app_user",
+        "column_name": "display_name",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "app_user",
+        "column_name": "is_active",
+        "data_type": "boolean",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "app_user",
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "is_pk": null
+      }
+    ],
+    "audit_log": [
+      {
+        "table_name": "audit_log",
+        "column_name": "id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": true
+      },
+      {
+        "table_name": "audit_log",
+        "column_name": "entity",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "audit_log",
+        "column_name": "entity_id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "audit_log",
+        "column_name": "action",
+        "data_type": "USER-DEFINED",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "audit_log",
+        "column_name": "actor_id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "audit_log",
+        "column_name": "changed_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "audit_log",
+        "column_name": "before",
+        "data_type": "jsonb",
+        "is_nullable": "YES",
+        "is_pk": null
+      },
+      {
+        "table_name": "audit_log",
+        "column_name": "after",
+        "data_type": "jsonb",
+        "is_nullable": "YES",
+        "is_pk": null
+      }
+    ],
+    "equipment_instance": [
+      {
+        "table_name": "equipment_instance",
+        "column_name": "id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": true
+      },
+      {
+        "table_name": "equipment_instance",
+        "column_name": "classifier_id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "equipment_instance",
+        "column_name": "identification_type",
+        "data_type": "USER-DEFINED",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "equipment_instance",
+        "column_name": "serial_number",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "is_pk": null
+      },
+      {
+        "table_name": "equipment_instance",
+        "column_name": "batch_ref",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "is_pk": null
+      },
+      {
+        "table_name": "equipment_instance",
+        "column_name": "status",
+        "data_type": "USER-DEFINED",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "equipment_instance",
+        "column_name": "commissioned_at",
+        "data_type": "date",
+        "is_nullable": "YES",
+        "is_pk": null
+      },
+      {
+        "table_name": "equipment_instance",
+        "column_name": "retired_at",
+        "data_type": "date",
+        "is_nullable": "YES",
+        "is_pk": null
+      }
+    ],
+    "fault_record": [
+      {
+        "table_name": "fault_record",
+        "column_name": "id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": true
+      },
+      {
+        "table_name": "fault_record",
+        "column_name": "instance_id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "fault_record",
+        "column_name": "fault_type_id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "fault_record",
+        "column_name": "work_type_id",
+        "data_type": "bigint",
+        "is_nullable": "YES",
+        "is_pk": null
+      },
+      {
+        "table_name": "fault_record",
+        "column_name": "detected_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "fault_record",
+        "column_name": "note",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "is_pk": null
+      }
+    ],
+    "fault_type": [
+      {
+        "table_name": "fault_type",
+        "column_name": "id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": true
+      },
+      {
+        "table_name": "fault_type",
+        "column_name": "code",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "fault_type",
+        "column_name": "name",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "fault_type",
+        "column_name": "is_active",
+        "data_type": "boolean",
+        "is_nullable": "NO",
+        "is_pk": null
+      }
+    ],
+    "maintenance_plan": [
+      {
+        "table_name": "maintenance_plan",
+        "column_name": "id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": true
+      },
+      {
+        "table_name": "maintenance_plan",
+        "column_name": "instance_id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "maintenance_plan",
+        "column_name": "period_start",
+        "data_type": "date",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "maintenance_plan",
+        "column_name": "period_end",
+        "data_type": "date",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "maintenance_plan",
+        "column_name": "state",
+        "data_type": "USER-DEFINED",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "maintenance_plan",
+        "column_name": "normative_snapshot",
+        "data_type": "jsonb",
+        "is_nullable": "YES",
+        "is_pk": null
+      },
+      {
+        "table_name": "maintenance_plan",
+        "column_name": "issued_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "YES",
+        "is_pk": null
+      },
+      {
+        "table_name": "maintenance_plan",
+        "column_name": "issued_by",
+        "data_type": "bigint",
+        "is_nullable": "YES",
+        "is_pk": null
+      }
+    ],
+    "maintenance_template": [
+      {
+        "table_name": "maintenance_template",
+        "column_name": "id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": true
+      },
+      {
+        "table_name": "maintenance_template",
+        "column_name": "target_kind",
+        "data_type": "USER-DEFINED",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "maintenance_template",
+        "column_name": "classifier_id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "maintenance_template",
+        "column_name": "component_ref",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "is_pk": null
+      },
+      {
+        "table_name": "maintenance_template",
+        "column_name": "name",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "maintenance_template",
+        "column_name": "version",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "maintenance_template",
+        "column_name": "status",
+        "data_type": "USER-DEFINED",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "maintenance_template",
+        "column_name": "valid_from",
+        "data_type": "date",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "maintenance_template",
+        "column_name": "valid_to",
+        "data_type": "date",
+        "is_nullable": "YES",
+        "is_pk": null
+      }
+    ],
+    "normative_rule": [
+      {
+        "table_name": "normative_rule",
+        "column_name": "id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": true
+      },
+      {
+        "table_name": "normative_rule",
+        "column_name": "scope_kind",
+        "data_type": "USER-DEFINED",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "normative_rule",
+        "column_name": "scope_id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "normative_rule",
+        "column_name": "rule_kind",
+        "data_type": "USER-DEFINED",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "normative_rule",
+        "column_name": "expression",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "normative_rule",
+        "column_name": "period_days",
+        "data_type": "integer",
+        "is_nullable": "YES",
+        "is_pk": null
+      },
+      {
+        "table_name": "normative_rule",
+        "column_name": "valid_from",
+        "data_type": "date",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "normative_rule",
+        "column_name": "valid_to",
+        "data_type": "date",
+        "is_nullable": "YES",
+        "is_pk": null
+      },
+      {
+        "table_name": "normative_rule",
+        "column_name": "version",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "is_pk": null
+      }
+    ],
+    "parameter_constraint": [
+      {
+        "table_name": "parameter_constraint",
+        "column_name": "id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": true
+      },
+      {
+        "table_name": "parameter_constraint",
+        "column_name": "parameter_def_id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "parameter_constraint",
+        "column_name": "kind",
+        "data_type": "USER-DEFINED",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "parameter_constraint",
+        "column_name": "min_value",
+        "data_type": "numeric",
+        "is_nullable": "YES",
+        "is_pk": null
+      },
+      {
+        "table_name": "parameter_constraint",
+        "column_name": "max_value",
+        "data_type": "numeric",
+        "is_nullable": "YES",
+        "is_pk": null
+      },
+      {
+        "table_name": "parameter_constraint",
+        "column_name": "enum_values",
+        "data_type": "ARRAY",
+        "is_nullable": "YES",
+        "is_pk": null
+      },
+      {
+        "table_name": "parameter_constraint",
+        "column_name": "tolerance",
+        "data_type": "numeric",
+        "is_nullable": "YES",
+        "is_pk": null
+      },
+      {
+        "table_name": "parameter_constraint",
+        "column_name": "effective_from",
+        "data_type": "date",
+        "is_nullable": "NO",
+        "is_pk": null
+      }
+    ],
+    "parameter_def": [
+      {
+        "table_name": "parameter_def",
+        "column_name": "id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": true
+      },
+      {
+        "table_name": "parameter_def",
+        "column_name": "classifier_id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "parameter_def",
+        "column_name": "code",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "parameter_def",
+        "column_name": "name",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "parameter_def",
+        "column_name": "unit",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "is_pk": null
+      },
+      {
+        "table_name": "parameter_def",
+        "column_name": "value_type",
+        "data_type": "USER-DEFINED",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "parameter_def",
+        "column_name": "is_required",
+        "data_type": "boolean",
+        "is_nullable": "NO",
+        "is_pk": null
+      }
+    ],
+    "parameter_reading": [
+      {
+        "table_name": "parameter_reading",
+        "column_name": "id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": true
+      },
+      {
+        "table_name": "parameter_reading",
+        "column_name": "instance_id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "parameter_reading",
+        "column_name": "parameter_def_id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "parameter_reading",
+        "column_name": "value_num",
+        "data_type": "numeric",
+        "is_nullable": "YES",
+        "is_pk": null
+      },
+      {
+        "table_name": "parameter_reading",
+        "column_name": "value_text",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "is_pk": null
+      },
+      {
+        "table_name": "parameter_reading",
+        "column_name": "value_bool",
+        "data_type": "boolean",
+        "is_nullable": "YES",
+        "is_pk": null
+      },
+      {
+        "table_name": "parameter_reading",
+        "column_name": "measured_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "parameter_reading",
+        "column_name": "source",
+        "data_type": "USER-DEFINED",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "parameter_reading",
+        "column_name": "in_tolerance",
+        "data_type": "boolean",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "parameter_reading",
+        "column_name": "violation_reason",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "is_pk": null
+      }
+    ],
+    "pgmigrations": [
+      {
+        "table_name": "pgmigrations",
+        "column_name": "id",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "is_pk": true
+      },
+      {
+        "table_name": "pgmigrations",
+        "column_name": "name",
+        "data_type": "character varying",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "pgmigrations",
+        "column_name": "run_on",
+        "data_type": "timestamp without time zone",
+        "is_nullable": "NO",
+        "is_pk": null
+      }
+    ],
+    "plan_work": [
+      {
+        "table_name": "plan_work",
+        "column_name": "id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": true
+      },
+      {
+        "table_name": "plan_work",
+        "column_name": "plan_id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "plan_work",
+        "column_name": "work_type_id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "plan_work",
+        "column_name": "template_id",
+        "data_type": "bigint",
+        "is_nullable": "YES",
+        "is_pk": null
+      },
+      {
+        "table_name": "plan_work",
+        "column_name": "seq",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "plan_work",
+        "column_name": "due_date",
+        "data_type": "date",
+        "is_nullable": "YES",
+        "is_pk": null
+      },
+      {
+        "table_name": "plan_work",
+        "column_name": "due_interval_days",
+        "data_type": "integer",
+        "is_nullable": "YES",
+        "is_pk": null
+      },
+      {
+        "table_name": "plan_work",
+        "column_name": "required_resources",
+        "data_type": "jsonb",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "plan_work",
+        "column_name": "status",
+        "data_type": "USER-DEFINED",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "plan_work",
+        "column_name": "deviation_reason",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "is_pk": null
+      },
+      {
+        "table_name": "plan_work",
+        "column_name": "created_outside_template",
+        "data_type": "boolean",
+        "is_nullable": "NO",
+        "is_pk": null
+      }
+    ],
+    "resource_consumption": [
+      {
+        "table_name": "resource_consumption",
+        "column_name": "id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": true
+      },
+      {
+        "table_name": "resource_consumption",
+        "column_name": "work_execution_id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "resource_consumption",
+        "column_name": "resource_type_id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "resource_consumption",
+        "column_name": "quantity",
+        "data_type": "numeric",
+        "is_nullable": "NO",
+        "is_pk": null
+      }
+    ],
+    "resource_type": [
+      {
+        "table_name": "resource_type",
+        "column_name": "id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": true
+      },
+      {
+        "table_name": "resource_type",
+        "column_name": "code",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "resource_type",
+        "column_name": "name",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "resource_type",
+        "column_name": "unit",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "is_pk": null
+      }
+    ],
+    "role": [
+      {
+        "table_name": "role",
+        "column_name": "id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": true
+      },
+      {
+        "table_name": "role",
+        "column_name": "code",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "role",
+        "column_name": "name",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "role",
+        "column_name": "is_active",
+        "data_type": "boolean",
+        "is_nullable": "NO",
+        "is_pk": null
+      }
+    ],
+    "role_assignment": [
+      {
+        "table_name": "role_assignment",
+        "column_name": "id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": true
+      },
+      {
+        "table_name": "role_assignment",
+        "column_name": "role_id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "role_assignment",
+        "column_name": "user_id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "role_assignment",
+        "column_name": "scope_kind",
+        "data_type": "USER-DEFINED",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "role_assignment",
+        "column_name": "scope_id",
+        "data_type": "bigint",
+        "is_nullable": "YES",
+        "is_pk": null
+      },
+      {
+        "table_name": "role_assignment",
+        "column_name": "valid_from",
+        "data_type": "date",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "role_assignment",
+        "column_name": "valid_to",
+        "data_type": "date",
+        "is_nullable": "YES",
+        "is_pk": null
+      }
+    ],
+    "template_work": [
+      {
+        "table_name": "template_work",
+        "column_name": "id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": true
+      },
+      {
+        "table_name": "template_work",
+        "column_name": "template_id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "template_work",
+        "column_name": "work_type_id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "template_work",
+        "column_name": "seq",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "template_work",
+        "column_name": "interval_days",
+        "data_type": "integer",
+        "is_nullable": "YES",
+        "is_pk": null
+      },
+      {
+        "table_name": "template_work",
+        "column_name": "duration_hours",
+        "data_type": "numeric",
+        "is_nullable": "YES",
+        "is_pk": null
+      },
+      {
+        "table_name": "template_work",
+        "column_name": "note",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "is_pk": null
+      }
+    ],
+    "template_work_resource": [
+      {
+        "table_name": "template_work_resource",
+        "column_name": "id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": true
+      },
+      {
+        "table_name": "template_work_resource",
+        "column_name": "template_work_id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "template_work_resource",
+        "column_name": "resource_type_id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "template_work_resource",
+        "column_name": "quantity",
+        "data_type": "numeric",
+        "is_nullable": "NO",
+        "is_pk": null
+      }
+    ],
+    "tor_classifier": [
+      {
+        "table_name": "tor_classifier",
+        "column_name": "id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": true
+      },
+      {
+        "table_name": "tor_classifier",
+        "column_name": "parent_id",
+        "data_type": "bigint",
+        "is_nullable": "YES",
+        "is_pk": null
+      },
+      {
+        "table_name": "tor_classifier",
+        "column_name": "code",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "tor_classifier",
+        "column_name": "name",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "tor_classifier",
+        "column_name": "kind",
+        "data_type": "USER-DEFINED",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "tor_classifier",
+        "column_name": "path",
+        "data_type": "USER-DEFINED",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "tor_classifier",
+        "column_name": "is_active",
+        "data_type": "boolean",
+        "is_nullable": "NO",
+        "is_pk": null
+      }
+    ],
+    "work_execution": [
+      {
+        "table_name": "work_execution",
+        "column_name": "id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": true
+      },
+      {
+        "table_name": "work_execution",
+        "column_name": "plan_work_id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "work_execution",
+        "column_name": "executed_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "work_execution",
+        "column_name": "performed_by",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "work_execution",
+        "column_name": "note",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "is_pk": null
+      }
+    ],
+    "work_type": [
+      {
+        "table_name": "work_type",
+        "column_name": "id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "is_pk": true
+      },
+      {
+        "table_name": "work_type",
+        "column_name": "parent_id",
+        "data_type": "bigint",
+        "is_nullable": "YES",
+        "is_pk": null
+      },
+      {
+        "table_name": "work_type",
+        "column_name": "code",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "work_type",
+        "column_name": "name",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "is_pk": null
+      },
+      {
+        "table_name": "work_type",
+        "column_name": "is_active",
+        "data_type": "boolean",
+        "is_nullable": "NO",
+        "is_pk": null
+      }
+    ]
+  },
+  "edges": [
+    [
+      "audit_log",
+      "app_user"
+    ],
+    [
+      "equipment_instance",
+      "tor_classifier"
+    ],
+    [
+      "fault_record",
+      "fault_type"
+    ],
+    [
+      "fault_record",
+      "equipment_instance"
+    ],
+    [
+      "fault_record",
+      "work_type"
+    ],
+    [
+      "maintenance_plan",
+      "equipment_instance"
+    ],
+    [
+      "maintenance_plan",
+      "app_user"
+    ],
+    [
+      "maintenance_template",
+      "tor_classifier"
+    ],
+    [
+      "parameter_constraint",
+      "parameter_def"
+    ],
+    [
+      "parameter_def",
+      "tor_classifier"
+    ],
+    [
+      "parameter_reading",
+      "equipment_instance"
+    ],
+    [
+      "parameter_reading",
+      "parameter_def"
+    ],
+    [
+      "plan_work",
+      "maintenance_plan"
+    ],
+    [
+      "plan_work",
+      "maintenance_template"
+    ],
+    [
+      "plan_work",
+      "work_type"
+    ],
+    [
+      "resource_consumption",
+      "resource_type"
+    ],
+    [
+      "resource_consumption",
+      "work_execution"
+    ],
+    [
+      "role_assignment",
+      "role"
+    ],
+    [
+      "role_assignment",
+      "app_user"
+    ],
+    [
+      "template_work",
+      "maintenance_template"
+    ],
+    [
+      "template_work",
+      "work_type"
+    ],
+    [
+      "template_work_resource",
+      "resource_type"
+    ],
+    [
+      "template_work_resource",
+      "template_work"
+    ],
+    [
+      "tor_classifier",
+      "tor_classifier"
+    ],
+    [
+      "work_execution",
+      "app_user"
+    ],
+    [
+      "work_execution",
+      "plan_work"
+    ],
+    [
+      "work_type",
+      "work_type"
+    ]
+  ]
+}
