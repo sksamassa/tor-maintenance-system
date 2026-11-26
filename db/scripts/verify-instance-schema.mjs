@@ -86,11 +86,11 @@ await check("batch member requires a batch reference", async () => {
 await check("serial numbers are unique per model", async () => {
   const model = await client.query("select id from tor_classifier where code = 'KV-50' limit 1");
   await client.query(
-    "insert into equipment_instance (classifier_id, identification_type, serial_number) values ($1, 'identified', '0007')",
+    "insert into equipment_instance (classifier_id, identification_type, serial_number) values ($1, 'identified', 'PROBE-SERIAL-UNIQUE')",
     [model.rows[0].id],
   );
   await expectReject(
-    "insert into equipment_instance (classifier_id, identification_type, serial_number) values ($1, 'identified', '0007')",
+    "insert into equipment_instance (classifier_id, identification_type, serial_number) values ($1, 'identified', 'PROBE-SERIAL-UNIQUE')",
     [model.rows[0].id],
     "uq_equipment_instance_serial_per_model",
   );

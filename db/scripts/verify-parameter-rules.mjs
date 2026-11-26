@@ -57,14 +57,14 @@ const instanceId = instance.rows[0].id;
 
 const pressure = await client.query(
   `insert into parameter_def (classifier_id, code, name, unit, value_type)
-   values ($1, 'P-OUT', 'Давление на выходе', 'МПа', 'numeric') returning id`,
+   values ($1, 'P-OUT-PROBE', 'Давление на выходе', 'МПа', 'numeric') returning id`,
   [modelId],
 );
 const pressureId = pressure.rows[0].id;
 
 const seal = await client.query(
   `insert into parameter_def (classifier_id, code, name, value_type)
-   values ($1, 'SEAL', 'Состояние торцевого уплотнения', 'enum') returning id`,
+   values ($1, 'SEAL-PROBE', 'Состояние торцевого уплотнения', 'enum') returning id`,
   [modelId],
 );
 const sealId = seal.rows[0].id;

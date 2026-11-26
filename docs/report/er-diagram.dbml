@@ -1,0 +1,213 @@
+// Generated from the live schema. 21 tables, 27 FKs.
+
+Table app_user {
+  id bigint [not null]
+  email USER-DEFINED [not null]
+  password_hash text [not null]
+  display_name text [not null]
+  is_active boolean [not null]
+  created_at timestamp with time zone [not null]
+}
+Table audit_log {
+  id bigint [not null]
+  entity text [not null]
+  entity_id bigint [not null]
+  action USER-DEFINED [not null]
+  actor_id bigint [not null]
+  changed_at timestamp with time zone [not null]
+  before jsonb
+  after jsonb
+}
+Table equipment_instance {
+  id bigint [not null]
+  classifier_id bigint [not null]
+  identification_type USER-DEFINED [not null]
+  serial_number text
+  batch_ref text
+  status USER-DEFINED [not null]
+  commissioned_at date
+  retired_at date
+}
+Table fault_record {
+  id bigint [not null]
+  instance_id bigint [not null]
+  fault_type_id bigint [not null]
+  work_type_id bigint
+  detected_at timestamp with time zone [not null]
+  note text
+}
+Table fault_type {
+  id bigint [not null]
+  code text [not null]
+  name text [not null]
+  is_active boolean [not null]
+}
+Table maintenance_plan {
+  id bigint [not null]
+  instance_id bigint [not null]
+  period_start date [not null]
+  period_end date [not null]
+  state USER-DEFINED [not null]
+  normative_snapshot jsonb
+  issued_at timestamp with time zone
+  issued_by bigint
+}
+Table maintenance_template {
+  id bigint [not null]
+  target_kind USER-DEFINED [not null]
+  classifier_id bigint [not null]
+  component_ref text
+  name text [not null]
+  version integer [not null]
+  status USER-DEFINED [not null]
+  valid_from date [not null]
+  valid_to date
+}
+Table normative_rule {
+  id bigint [not null]
+  scope_kind USER-DEFINED [not null]
+  scope_id bigint [not null]
+  rule_kind USER-DEFINED [not null]
+  expression text [not null]
+  period_days integer
+  valid_from date [not null]
+  valid_to date
+  version integer [not null]
+}
+Table parameter_constraint {
+  id bigint [not null]
+  parameter_def_id bigint [not null]
+  kind USER-DEFINED [not null]
+  min_value numeric
+  max_value numeric
+  enum_values ARRAY
+  tolerance numeric
+  effective_from date [not null]
+}
+Table parameter_def {
+  id bigint [not null]
+  classifier_id bigint [not null]
+  code text [not null]
+  name text [not null]
+  unit text
+  value_type USER-DEFINED [not null]
+  is_required boolean [not null]
+}
+Table parameter_reading {
+  id bigint [not null]
+  instance_id bigint [not null]
+  parameter_def_id bigint [not null]
+  value_num numeric
+  value_text text
+  value_bool boolean
+  measured_at timestamp with time zone [not null]
+  source USER-DEFINED [not null]
+  in_tolerance boolean [not null]
+  violation_reason text
+}
+Table plan_work {
+  id bigint [not null]
+  plan_id bigint [not null]
+  work_type_id bigint [not null]
+  template_id bigint
+  seq integer [not null]
+  due_date date
+  due_interval_days integer
+  required_resources jsonb [not null]
+  status USER-DEFINED [not null]
+  deviation_reason text
+  created_outside_template boolean [not null]
+}
+Table resource_consumption {
+  id bigint [not null]
+  work_execution_id bigint [not null]
+  resource_type_id bigint [not null]
+  quantity numeric [not null]
+}
+Table resource_type {
+  id bigint [not null]
+  code text [not null]
+  name text [not null]
+  unit text [not null]
+}
+Table role {
+  id bigint [not null]
+  code text [not null]
+  name text [not null]
+  is_active boolean [not null]
+}
+Table role_assignment {
+  id bigint [not null]
+  role_id bigint [not null]
+  user_id bigint [not null]
+  scope_kind USER-DEFINED [not null]
+  scope_id bigint
+  valid_from date [not null]
+  valid_to date
+}
+Table template_work {
+  id bigint [not null]
+  template_id bigint [not null]
+  work_type_id bigint [not null]
+  seq integer [not null]
+  interval_days integer
+  duration_hours numeric
+  note text
+}
+Table template_work_resource {
+  id bigint [not null]
+  template_work_id bigint [not null]
+  resource_type_id bigint [not null]
+  quantity numeric [not null]
+}
+Table tor_classifier {
+  id bigint [not null]
+  parent_id bigint
+  code text [not null]
+  name text [not null]
+  kind USER-DEFINED [not null]
+  path USER-DEFINED [not null]
+  is_active boolean [not null]
+}
+Table work_execution {
+  id bigint [not null]
+  plan_work_id bigint [not null]
+  executed_at timestamp with time zone [not null]
+  performed_by bigint [not null]
+  note text
+}
+Table work_type {
+  id bigint [not null]
+  parent_id bigint
+  code text [not null]
+  name text [not null]
+  is_active boolean [not null]
+}
+
+Ref: audit_log.actor_id > app_user.id
+Ref: equipment_instance.classifier_id > tor_classifier.id
+Ref: fault_record.fault_type_id > fault_type.id
+Ref: fault_record.instance_id > equipment_instance.id
+Ref: fault_record.work_type_id > work_type.id
+Ref: maintenance_plan.instance_id > equipment_instance.id
+Ref: maintenance_plan.issued_by > app_user.id
+Ref: maintenance_template.classifier_id > tor_classifier.id
+Ref: parameter_constraint.parameter_def_id > parameter_def.id
+Ref: parameter_def.classifier_id > tor_classifier.id
+Ref: parameter_reading.instance_id > equipment_instance.id
+Ref: parameter_reading.parameter_def_id > parameter_def.id
+Ref: plan_work.plan_id > maintenance_plan.id
+Ref: plan_work.template_id > maintenance_template.id
+Ref: plan_work.work_type_id > work_type.id
+Ref: resource_consumption.resource_type_id > resource_type.id
+Ref: resource_consumption.work_execution_id > work_execution.id
+Ref: role_assignment.role_id > role.id
+Ref: role_assignment.user_id > app_user.id
+Ref: template_work.template_id > maintenance_template.id
+Ref: template_work.work_type_id > work_type.id
+Ref: template_work_resource.resource_type_id > resource_type.id
+Ref: template_work_resource.template_work_id > template_work.id
+Ref: tor_classifier.parent_id > tor_classifier.id
+Ref: work_execution.performed_by > app_user.id
+Ref: work_execution.plan_work_id > plan_work.id
+Ref: work_type.parent_id > work_type.id

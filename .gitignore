@@ -41,3 +41,6 @@ desktop.ini
 # Editor settings (per-user, not project policy)
 .vscode/
 .idea/
+
+# Generated report draft (rebuild with docs/report/assemble_report.py)
+docs/report/draft-report.docx
