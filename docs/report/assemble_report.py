@@ -22,12 +22,22 @@ OUTPUT = ROOT / "docs" / "report" / "draft-report.docx"
 
 SECTIONS = [
     ("docs/report/00-introduction.md", None),
+    ("docs/report/00-abbreviations.md", None),
+    ("docs/report/01-analysis.md", "1. Анализ исходных данных"),
     ("docs/report/stage2-usecases.md", "2. Функциональные требования"),
+    ("docs/report/02-usecase-details.md", None),
     ("docs/report/stage3-class-model.md", "3. Модель классов этапа проектирования"),
+    ("docs/report/03b-class-descriptions.md", None),
     ("docs/report/stage4-description.md", "4. Модель хранения"),
+    ("docs/report/04b-entity-descriptions.md", None),
     ("docs/report/section-testing.md", "5. Тестирование"),
+    ("docs/report/05b-testing-methodology.md", None),
+    ("docs/report/06-design-decisions.md", None),
+    ("docs/report/07-deployment.md", "7. Развёртывание и порядок работы"),
     ("docs/report/06-conclusion.md", None),
     ("docs/report/appendix-1-metadata.md", None),
+    ("docs/report/appendix-2-examples.md", None),
+    ("docs/glossary.md", "Приложение 3. Глоссарий терминов"),
 ]
 
 BODY_FONT = "Times New Roman"

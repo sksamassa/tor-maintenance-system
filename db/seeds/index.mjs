@@ -380,6 +380,40 @@ async function seedParameters(classifierId, instanceId) {
   );
   return { pressureId, sealId, readings: total.rows[0].n };
 }
+/** Record the fault types and one observed fault for the demonstration instance. */
+async function seedFaults(instanceId) {
+  for (const [code, name] of [
+    ["LEAK", "Течь уплотнения"],
+    ["VIBR", "Повышенная вибрация"],
+  ]) {
+    await client.query(
+      `insert into fault_type (code, name) values ($1, $2)
+       on conflict (code) do nothing`,
+      [code, name],
+    );
+  }
+
+  const existing = await client.query(
+    "select count(*)::int as n from fault_record where instance_id = $1",
+    [instanceId],
+  );
+  if (existing.rows[0].n > 0) {
+    return { faults: existing.rows[0].n };
+  }
+
+  await client.query(
+    `insert into fault_record (instance_id, fault_type_id, detected_at, note)
+     select $1, ft.id, '2027-02-15T09:10:00+03', 'выявлено при контроле параметров'
+       from fault_type ft where ft.code = 'LEAK'`,
+    [instanceId],
+  );
+
+  const total = await client.query(
+    "select count(*)::int as n from fault_record where instance_id = $1",
+    [instanceId],
+  );
+  return { faults: total.rows[0].n };
+}
 async function main() {
   await client.connect();
   await client.query("begin");
@@ -434,6 +468,7 @@ async function main() {
   const planning = await seedPlanning(instanceId);
   // Monitored parameters, their constraints, and sample readings.
   const parameters = await seedParameters(kv50, instanceId);
+  const faults = await seedFaults(instanceId);
 
   // Component-scope template: a distinct scope for the same model (FR-007).
   const componentTemplate = await upsertTemplate(kv50, "Фильтр-осушитель", "ТО фильтра-осушителя");
@@ -449,7 +484,7 @@ async function main() {
   logSummary({
     equipment, compressors, kv50,
     modelTemplate, modelWorks, componentTemplate, componentWorks,
-    instanceId, planning, parameters,
+    instanceId, planning, parameters, faults,
   });
 }
 
