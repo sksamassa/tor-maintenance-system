@@ -120,3 +120,20 @@ export function toErrorResponse(error: unknown): { status: number; body: ErrorEn
 export function userMessage(error: unknown, fallback: string): string {
   return error instanceof AppError ? error.message : fallback;
 }
+
+/**
+ * Resolve to null only when the failure is "not found"; rethrow anything else.
+ *
+ * A page wants to render 404 for a missing record, but swallowing every error would report
+ * a database outage as a missing plan. Only `NOT_FOUND` becomes null here.
+ */
+export async function orNotFound<T>(promise: Promise<T>): Promise<T | null> {
+  try {
+    return await promise;
+  } catch (error) {
+    if (error instanceof AppError && error.status === 404) {
+      return null;
+    }
+    throw error;
+  }
+}

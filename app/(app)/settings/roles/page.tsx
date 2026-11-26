@@ -1,4 +1,4 @@
-import { requireAuth } from "@/auth/require-role";
+import { requirePageAuth } from "@/auth/require-role";
 import {
   assignRoleAction,
   createConstraintAction,
@@ -249,7 +249,7 @@ export default async function RolesPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
-  const actor = await requireAuth();
+  const actor = await requirePageAuth();
   const params = await searchParams;
   const [roles, constraints, users, variants] = await Promise.all([
     listRolesWithHolders(),

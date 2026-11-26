@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { requireAuth } from "@/auth/require-role";
+import { requirePageAuth } from "@/auth/require-role";
+import { orNotFound } from "@/shared/errors";
 import { getPlanDetail } from "@/domain/planning/service";
 import {
   Table,
@@ -78,7 +79,7 @@ function WorksTable({ works, executions }: { works: Work[]; executions: Executio
 }
 
 export default async function PlanDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireAuth();
+  await requirePageAuth();
 
   const { id } = await params;
   const planId = Number(id);
@@ -86,7 +87,11 @@ export default async function PlanDetailPage({ params }: { params: Promise<{ id:
     notFound();
   }
 
-  const { plan, works, executions } = await getPlanDetail(planId);
+  const detail = await orNotFound(getPlanDetail(planId));
+  if (!detail) {
+    notFound();
+  }
+  const { plan, works, executions } = detail;
   const done = works.filter((work) => work.status === "done").length;
 
   return (

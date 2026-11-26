@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+
 import { readSession } from "@/auth/session";
 import { ForbiddenError, UnauthorizedError } from "@/shared/errors";
 import type { RoleCode } from "@/shared/zod-primitives";
@@ -59,5 +61,21 @@ export async function requireAuth(): Promise<Actor> {
     throw new UnauthorizedError();
   }
 
+  return actor;
+}
+
+/**
+ * Page-level guard: redirect to the login screen instead of throwing.
+ *
+ * `requireAuth()` throws `UnauthorizedError`, which is right for an API route — the client
+ * receives 401 — but wrong in a server component: an uncaught throw renders the error
+ * boundary, so a visitor with no session sees a 500 instead of the login form. The layout
+ * redirects too; this removes the race between the two.
+ */
+export async function requirePageAuth(): Promise<Actor> {
+  const actor = await getActor();
+  if (!actor) {
+    redirect("/login");
+  }
   return actor;
 }

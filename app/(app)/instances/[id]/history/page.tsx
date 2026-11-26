@@ -1,4 +1,7 @@
-import { requireAuth } from "@/auth/require-role";
+import { notFound } from "next/navigation";
+
+import { requirePageAuth } from "@/auth/require-role";
+import { orNotFound } from "@/shared/errors";
 import { getInstanceSummary } from "@/domain/objects/service";
 import { listInstanceFaults, listInstanceReadings } from "@/domain/params/service";
 import {
@@ -93,11 +96,18 @@ export default async function InstanceHistoryPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireAuth();
+  await requirePageAuth();
 
   const { id } = await params;
   const instanceId = Number(id);
-  const instance = await getInstanceSummary(instanceId);
+  if (!Number.isInteger(instanceId) || instanceId <= 0) {
+    notFound();
+  }
+
+  const instance = await orNotFound(getInstanceSummary(instanceId));
+  if (!instance) {
+    notFound();
+  }
   const [readings, faults] = await Promise.all([
     listInstanceReadings(instanceId),
     listInstanceFaults(instanceId),

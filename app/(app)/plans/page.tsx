@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireAuth } from "@/auth/require-role";
+import { requirePageAuth } from "@/auth/require-role";
 import type { InstanceSummary } from "@/domain/objects/service";
 import { listInstances } from "@/domain/objects/service";
 import { generatePlanAction, recordExecutionAction } from "@/domain/planning/actions";
@@ -228,7 +228,7 @@ export default async function PlansPage({
 }: {
   searchParams: Promise<{ error?: string; created?: string; draft?: string }>;
 }) {
-  const actor = await requireAuth();
+  const actor = await requirePageAuth();
   const params = await searchParams;
   const notice = buildNotice(params, messages);
   const canWrite = actor.roles.some((role) => role === "admin" || role === "planner");

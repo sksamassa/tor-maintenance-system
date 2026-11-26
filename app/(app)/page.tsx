@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { requireAuth } from "@/auth/require-role";
+import { requirePageAuth } from "@/auth/require-role";
 import { listInstances } from "@/domain/objects/service";
 import {
   Table,
@@ -58,7 +58,7 @@ function InstancesTable({ instances }: { instances: Instances }) {
 }
 
 export default async function DashboardPage() {
-  await requireAuth();
+  await requirePageAuth();
   const instances = await listInstances();
 
   return (

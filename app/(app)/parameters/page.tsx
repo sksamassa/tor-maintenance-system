@@ -1,4 +1,4 @@
-import { requireAuth } from "@/auth/require-role";
+import { requirePageAuth } from "@/auth/require-role";
 import { listEquipmentModels } from "@/domain/objects/service";
 import { createParameterAction, createParameterConstraintAction } from "@/domain/params/actions";
 import { listParameters, listRecentReadings } from "@/domain/params/service";
@@ -192,7 +192,7 @@ export default async function ParametersPage({
 }: {
   searchParams: Promise<{ error?: string; created?: string; constraint?: string }>;
 }) {
-  const actor = await requireAuth();
+  const actor = await requirePageAuth();
   const params = await searchParams;
   const [parameters, readings, models] = await Promise.all([
     listParameters(),

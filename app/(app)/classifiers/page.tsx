@@ -1,4 +1,4 @@
-import { requireAuth } from "@/auth/require-role";
+import { requirePageAuth } from "@/auth/require-role";
 import type { ClassifierRow } from "@/db/repositories/classifier.repository";
 import { createClassifierAction } from "@/domain/objects/actions";
 import { listClassifierChildren } from "@/domain/objects/service";
@@ -110,7 +110,7 @@ export default async function ClassifiersPage({
 }: {
   searchParams: Promise<{ error?: string; created?: string }>;
 }) {
-  const actor = await requireAuth();
+  const actor = await requirePageAuth();
   const params = await searchParams;
   const notice = params.error ? (messages[params.error] ?? params.error) : params.created ? messages.created : null;
   const canWrite = actor.roles.some((role) => role === "admin" || role === "methodologist");

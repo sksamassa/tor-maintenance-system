@@ -1,4 +1,4 @@
-import { requireAuth } from "@/auth/require-role";
+import { requirePageAuth } from "@/auth/require-role";
 import { listEquipmentModels } from "@/domain/objects/service";
 import { appendWorkAction, addResourceAction } from "@/domain/normative/actions";
 import {
@@ -285,7 +285,7 @@ export default async function TemplatesPage({
 }: {
   searchParams: Promise<{ error?: string; created?: string }>;
 }) {
-  const actor = await requireAuth();
+  const actor = await requirePageAuth();
   const params = await searchParams;
   const notice = params.error ? (messages[params.error] ?? params.error) : params.created ? messages.created : null;
   const canWrite = actor.roles.some((role) => role === "admin" || role === "methodologist");
