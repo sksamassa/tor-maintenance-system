@@ -1,0 +1,27 @@
+# Normalise line endings: LF in the repository, LF on checkout.
+# Windows tooling (Word, PowerShell) is handled by the binary rules below; keeping
+# source files at LF avoids the "LF will be replaced by CRLF" churn on every commit.
+* text=auto eol=lf
+
+*.sql   text eol=lf
+*.md    text eol=lf
+*.json  text eol=lf
+*.yaml  text eol=lf
+*.yml   text eol=lf
+*.ts    text eol=lf
+*.tsx   text eol=lf
+*.mjs   text eol=lf
+*.py    text eol=lf
+*.ps1   text eol=crlf
+
+# Binary assets: never normalise, never diff as text.
+*.docx binary
+*.doc  binary
+*.xlsx binary
+*.pptx binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.ico  binary
+*.woff binary
+*.woff2 binary

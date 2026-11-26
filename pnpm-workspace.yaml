@@ -1,0 +1,44 @@
+# pnpm 11 configuration.
+#
+# pnpm 11 no longer reads the "pnpm" field in package.json, and pnpm-specific
+# settings are read from here rather than from .npmrc. Leaving stale keys in either
+# old location makes pnpm refuse to run scripts with ERR_PNPM_VERIFY_DEPS_BEFORE_RUN.
+
+# Written by pnpm when the supply-chain release-age policy flagged this package.
+minimumReleaseAgeExclude:
+  - lucide-react@1.81.0
+
+# Flat node_modules instead of the default symlinked layout.
+# The project path is very deep (...\ЛЭТИ\курсы\...\Домашнее задание\__задания\3.2),
+# and pnpm's symlink farm fails there with
+# [ERR_PNPM_SYMLINK_FAILED] [symlinkAllModules] Maximum call stack size exceeded.
+nodeLinker: hoisted
+
+# Keep the content-addressable store and metadata cache inside the workspace.
+# The DSH file sandbox only permits writes under the session workspace.
+storeDir: .pnpm-store
+cacheDir: .pnpm-cache
+
+# ESLint 9 requires ajv 6 and loads ajv/lib/refs/json-schema-draft-04.json, a file
+# removed in ajv 8. The project depends on ajv 8 for OpenAPI contract tests, and a
+# hoisted install would let ajv 8 shadow ESLint's copy. Scope the downgrade to ESLint.
+overrides:
+  eslint>ajv: 6.15.0
+
+# esbuild's install script only verifies its platform binary, which ships as the
+# optional @esbuild/win32-x64 package. Allow it so `pnpm install` exits cleanly.
+onlyBuiltDependencies:
+  - esbuild
+
+# Do not re-verify node_modules against the lockfile before every script.
+# On this machine's network that check cost minutes per command; installation is
+# always explicit via `pnpm install`.
+verifyDepsBeforeRun: false
+
+# Do not reject packages merely for being published recently: the lockfile pins
+# exact resolved versions, and the check failed non-deterministically as the clock
+# moved past a publish date.
+minimumReleaseAge: 0
+
+# esbuild's prebuilt binary does not need its postinstall step.
+strictDepBuilds: false

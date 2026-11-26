@@ -1,0 +1,89 @@
+# ТОиР Management System — Задание 3.2 (МОПИС)
+
+Проект приложения для решения задач по техническому обслуживанию и ремонту техники (ТОиР).
+Университетская работа: пояснительная записка + реализация приложения.
+
+- Стек: TypeScript, Next.js (App Router), PostgreSQL 16, TailwindCSS, shadcn/ui, OpenAPI
+- Документация проекта: [specs/001-tor-management-system/spec.md](specs/001-tor-management-system/spec.md)
+- План реализации: [specs/001-tor-management-system/plan.md](specs/001-tor-management-system/plan.md)
+- Задачи: [specs/001-tor-management-system/tasks.md](specs/001-tor-management-system/tasks.md)
+- Глоссарий (ГОСТ 18322): [docs/glossary.md](docs/glossary.md)
+- Трассировка: [docs/traceability.md](docs/traceability.md)
+- Конституция проекта: [.specify/memory/constitution.md](.specify/memory/constitution.md)
+
+## Требования
+
+- Node.js 20.11+ (проверено на 24.21.0)
+- pnpm
+- PostgreSQL 16, локальная служба `postgresql-x64-16`, порт 5432
+
+## Подготовка базы данных (однократно)
+
+Приложение работает с локальным экземпляром PostgreSQL. Пароль суперпользователя задаёт владелец
+машины и **никогда не хранится в репозитории**.
+
+```powershell
+# 1. Создать роль tor_app и базы tor_dev / tor_test.
+#    Пароль передаётся параметром psql: он не хранится в файле и не попадает в репозиторий.
+psql -U postgres -h 127.0.0.1 -v app_password="'СЛОЖНЫЙ_ПАРОЛЬ'" -f db/scripts/provision.sql
+
+# 2. Создать .env из шаблона и указать тот же пароль роли tor_app
+Copy-Item .env.example .env
+```
+
+`db/scripts/provision.sql` идемпотентен: повторный запуск не разрушает существующие объекты.
+Команда `psql` входит в поставку PostgreSQL 16 (`C:\Program Files\PostgreSQL\16\bin`).
+Файл `.env` полностью исключён из репозитория (см. `.gitignore`).
+
+## Установка и запуск
+
+```powershell
+# Зависимости (хранилище pnpm внутри проекта: см. pnpm-workspace.yaml)
+pnpm install
+
+# Миграции и демонстрационные данные
+pnpm db:migrate
+pnpm db:seed
+
+# Разработка
+pnpm dev            # http://127.0.0.1:3000
+```
+
+Новые миграции создаются командой `pnpm db:migrate:create <имя>`: `node-pg-migrate` присваивает файлу
+префикс-метку времени и использует её для порядка применения. Скрипты `.env` подхватывают через
+`node --env-file-if-exists=.env`.
+
+## Проверки качества
+
+```powershell
+pnpm typecheck      # tsc --noEmit
+pnpm lint           # eslint
+pnpm test:unit
+pnpm test:integration
+pnpm test:contract
+pnpm test:e2e
+pnpm build
+```
+
+Полный набор проверок — `pnpm quality-gate` (появится вместе с задачей T025).
+
+## Структура проекта
+
+```text
+app/            маршруты Next.js (App Router)
+src/domain/     пять ограниченных контекстов предметной области
+src/db/         типизированный слой доступа к PostgreSQL (Kysely)
+src/auth/       сессии и проверка ролей
+src/ui/         компоненты интерфейса (shadcn/ui)
+db/             миграции с COMMENT ON, PL/pgSQL-процедуры, демонстрационные данные
+tests/          unit / integration / contract / e2e
+docs/           глоссарий, трассировка, диаграммы, отчёт
+specs/          спецификация, план, задачи (Spec Kit)
+```
+
+## Примечания по окружению
+
+- Хранилище pnpm и кэш вынесены внутрь проекта (`.npmrc`): рабочая песочница DSH разрешает запись
+  только внутри каталога проекта, а стандартные пути в `%LOCALAPPDATA%` недоступны.
+- Docker в текущем окружении не запущен, поэтому интеграционные тесты используют реальную базу
+  `tor_test` на локальном PostgreSQL, а не контейнеры.

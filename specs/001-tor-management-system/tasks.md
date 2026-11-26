@@ -29,31 +29,31 @@ Single Next.js application per [plan.md](./plan.md): `app/` for routes, `src/` f
 
 **Purpose**: Project initialization and toolchain
 
-- [ ] T001 Create the pnpm project scaffold: `package.json` with scripts (`dev`, `build`, `lint`,
+- [X] T001 Create the pnpm project scaffold: `package.json` with scripts (`dev`, `build`, `lint`,
   `typecheck`, `test:unit`, `test:integration`, `test:contract`, `test:e2e`, `openapi:validate`, `db:migrate`,
   `db:seed`), `tsconfig.json` with `strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`,
   `noUnusedLocals`, `app/` and `src/` directories per plan.md
-- [ ] T002 [P] Configure ESLint in `eslint.config.mjs`: `@typescript-eslint/no-explicit-any` as error,
+- [X] T002 [P] Configure ESLint in `eslint.config.mjs`: `@typescript-eslint/no-explicit-any` as error,
   `complexity` max 10, `max-lines` 300 for `src/domain/**`, `max-lines-per-function` 50, and
   `no-restricted-imports` forbidding `@/domain/*/internal/*` from outside its own context
-- [ ] T003 [P] Configure Prettier and `.editorconfig` for consistent formatting (`prettier.config.mjs`,
+- [X] T003 [P] Configure Prettier and `.editorconfig` for consistent formatting (`prettier.config.mjs`,
   `.editorconfig`)
-- [ ] T004 [P] Create `.gitignore` excluding `node_modules/`, `.next/`, `coverage/`, `*.tsbuildinfo`,
+- [X] T004 [P] Create `.gitignore` excluding `node_modules/`, `.next/`, `coverage/`, `*.tsbuildinfo`,
   `.env`, `.env.*` (but keeping `.env.example`), `~$*` (Word lock files), and `docs/diagrams/**/*.png`
   build output
-- [ ] T005 [P] Create `.env.example` documenting `DATABASE_URL`, `TEST_DATABASE_URL`, `AUTH_SECRET`,
+- [X] T005 [P] Create `.env.example` documenting `DATABASE_URL`, `TEST_DATABASE_URL`, `AUTH_SECRET`,
   `NODE_ENV` with no real credentials
-- [ ] T006 [P] Configure Vitest in `vitest.config.ts` with two projects: `unit` (`tests/unit/**`) and
+- [X] T006 [P] Configure Vitest in `vitest.config.ts` with two projects: `unit` (`tests/unit/**`) and
   `integration` (`tests/integration/**`, loading `.env.test`)
-- [ ] T007 [P] Configure Playwright in `playwright.config.ts` targeting `http://127.0.0.1:3000` with a
+- [X] T007 [P] Configure Playwright in `playwright.config.ts` targeting `http://127.0.0.1:3000` with a
   seeded database
-- [ ] T008 Initialize Tailwind CSS 4 and shadcn/ui: `app/globals.css`, `components.json`, and the base
+- [X] T008 Initialize Tailwind CSS 4 and shadcn/ui: `app/globals.css`, `components.json`, and the base
   primitives in `src/ui/components/` (button, input, select, table, dialog, form, toast)
-- [ ] T009 [P] Create `docs/glossary.md` mapping every domain term to its ГОСТ 18322 term and its code
+- [X] T009 [P] Create `docs/glossary.md` mapping every domain term to its ГОСТ 18322 term and its code
   identifier (ТО, ремонт, ТОР, шаблон ТО, экземпляр, нормативные данные, and the rest of the model)
-- [ ] T010 [P] Create `docs/traceability.md` skeleton with the chain columns: use case → class (design) →
+- [X] T010 [P] Create `docs/traceability.md` skeleton with the chain columns: use case → class (design) →
   ER table → metadata script → OpenAPI operation → route/page
-- [ ] T011 [P] Write `README.md` with the run instructions summarised from `quickstart.md` and a pointer to
+- [X] T011 [P] Write `README.md` with the run instructions summarised from `quickstart.md` and a pointer to
   the four documents
 
 ---
@@ -64,35 +64,35 @@ Single Next.js application per [plan.md](./plan.md): `app/` for routes, `src/` f
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T012 Provision the local database: create `db/scripts/provision.sql` creating role `tor_app` and
+- [X] T012 Provision the local database: create `db/scripts/provision.sql` creating role `tor_app` and
   databases `tor_dev` and `tor_test`, and document the one-time `psql -U postgres -f db/scripts/provision.sql`
   step in `README.md` (the superuser password is supplied by the operator, never committed)
-- [ ] T013 Write `db/migrations/0001_extensions.sql` enabling `ltree` and `citext`, with `COMMENT ON` for
+- [X] T013 Write `db/migrations/1795712973813_extensions.sql` enabling `ltree` and `citext`, with `COMMENT ON` for
   every object and a stated rollback path
-- [ ] T014 Create the Kysely client in `src/db/client.ts` (single pool per process, `DATABASE_URL` /
+- [X] T014 Create the Kysely client in `src/db/client.ts` (single pool per process, `DATABASE_URL` /
   `TEST_DATABASE_URL` selection, typed `Database` interface re-export)
-- [ ] T015 Define the Kysely table types in `src/db/schema.ts` for all 24 tables and 14 enum types from
+- [X] T015 Define the Kysely table types in `src/db/schema.ts` for all 24 tables and 14 enum types from
   [data-model.md](./data-model.md), including the `ltree` and `citext` column types
-- [ ] T016 Implement Auth.js v5 credentials authentication in `src/auth/config.ts` with Argon2id
+- [X] T016 Implement Auth.js v5 credentials authentication in `src/auth/config.ts` with Argon2id
   verification (`@node-rs/argon2`) and a `tor_session` cookie session
-- [ ] T017 Implement the deny-by-default authorization guard in `src/auth/require-role.ts`: `requireRole(...)`
+- [X] T017 Implement the deny-by-default authorization guard in `src/auth/require-role.ts`: `requireRole(...)`
   throws `UnauthorizedError`/`ForbiddenError` when no session or no matching role, and every route handler
   and server action must call it
-- [ ] T018 [P] Create the error envelope and domain error types in `src/shared/errors.ts` producing
+- [X] T018 [P] Create the error envelope and domain error types in `src/shared/errors.ts` producing
   `{ error: { code, message, details? } }` for 400/401/403/404/409/422
-- [ ] T019 [P] Implement cursor pagination helpers in `src/shared/pagination.ts` returning
+- [X] T019 [P] Implement cursor pagination helpers in `src/shared/pagination.ts` returning
   `{ items, nextCursor }` per the contract
-- [ ] T020 Implement the OpenAPI generation pipeline in `src/shared/openapi.ts` (Zod → OpenAPI 3.1 via
+- [X] T020 Implement the OpenAPI generation pipeline in `src/shared/openapi.ts` (Zod → OpenAPI 3.1 via
   `zod-openapi`) and the route `app/api/openapi.json/route.ts` serving the generated document
-- [ ] T021 [P] Create shared Zod primitives in `src/shared/zod-primitives.ts` (ids, timestamps, Russian text,
+- [X] T021 [P] Create shared Zod primitives in `src/shared/zod-primitives.ts` (ids, timestamps, Russian text,
   pagination params, enum mirrors) used by all domains
-- [ ] T022 Write `db/migrations/0002_users_audit.sql` creating `app_user` and `audit_log` plus the audit
+- [X] T022 Write `db/migrations/1795712974813_users_audit.sql` creating `app_user` and `audit_log` plus the audit
   trigger function that records actor, time, and before/after on normative tables
-- [ ] T023 Build the base application shell: `app/(app)/layout.tsx` with navigation for the five functional
+- [X] T023 Build the base application shell: `app/(app)/layout.tsx` with navigation for the five functional
   areas, `app/(auth)/login/page.tsx` with the sign-in form, and session-aware redirects
-- [ ] T024 [P] Create the test harness in `tests/helpers/db.ts` (transaction-per-test rollback against
+- [X] T024 [P] Create the test harness in `tests/helpers/db.ts` (transaction-per-test rollback against
   `tor_test`, explicit `TEST_DATABASE_URL`) and `tests/helpers/auth.ts` (role-authenticated request helper)
-- [ ] T025 Configure the quality gate script in `scripts/quality-gate.mjs` running typecheck → lint →
+- [X] T025 Configure the quality gate script in `scripts/quality-gate.mjs` running typecheck → lint →
   unit/integration tests → OpenAPI validation → `pnpm audit` → build, exiting non-zero on the first failure
 
 **Checkpoint**: Foundation ready — user stories can now be implemented in priority order or in parallel
@@ -120,10 +120,10 @@ and verify order and resources persist; attempt to delete a referenced work type
 
 ### Implementation for User Story 1
 
-- [ ] T029 [US1] Write `db/migrations/0003_classifier_work_type.sql` creating `tor_classifier` (with `path
+- [ ] T029 [US1] Write a new migration from `pnpm db:migrate:create classifier_work_type` creating `tor_classifier` (with `path
   ltree NOT NULL` + GIST index, `kind classifier_kind`), the `path` maintenance trigger, and `work_type`
   with `code text NOT NULL UNIQUE`; every table, column and constraint commented
-- [ ] T030 [US1] Write `db/migrations/0004_templates.sql` creating `maintenance_template` (constraint
+- [ ] T030 [US1] Write a new migration from `pnpm db:migrate:create templates` creating `maintenance_template` (constraint
   `ck_component_ref`), `template_work` (unique `(template_id, seq)`), `resource_type`, and
   `template_work_resource` (unique `(template_work_id, resource_type_id)`, `quantity > 0`)
 - [ ] T031 [P] [US1] Implement classifier repository in `src/db/repositories/classifier.repository.ts` with
@@ -173,7 +173,7 @@ actual resources, then change a normative rule and verify the issued plan is unc
 
 ### Implementation for User Story 2
 
-- [ ] T045 [US2] Write `db/migrations/0005_plans.sql` creating `maintenance_plan` (constraint
+- [ ] T045 [US2] Write a new migration from `pnpm db:migrate:create plans` creating `maintenance_plan` (constraint
   `ck_period_order`, exclusion constraint preventing overlapping non-closed plans per instance,
   `normative_snapshot jsonb`), `plan_work` (`ck_deviation_reason`, unique `(plan_id, seq)`),
   `work_execution`, and `resource_consumption`
@@ -222,7 +222,7 @@ out-of-range values, and verify only the out-of-range value is flagged and the i
 
 ### Implementation for User Story 3
 
-- [ ] T059 [US3] Write `db/migrations/0006_parameters.sql` creating `parameter_def`, `parameter_constraint`
+- [ ] T059 [US3] Write a new migration from `pnpm db:migrate:create parameters` creating `parameter_def`, `parameter_constraint`
   (shape CHECKs per `kind`; at most one active `range` and one active `enum_set`), `parameter_reading`
   (exactly one value column populated), `fault_type`, and `fault_record`
 - [ ] T060 [US3] Write the PL/pgSQL function `evaluate_parameter_value` and the
@@ -265,7 +265,7 @@ attempt an ineligible assignment and verify it is refused naming the violated co
 
 ### Implementation for User Story 4
 
-- [ ] T072 [US4] Write `db/migrations/0007_org_model.sql` creating `role`, `role_constraint`,
+- [ ] T072 [US4] Write a new migration from `pnpm db:migrate:create org_model` creating `role`, `role_constraint`,
   `role_assignment`, `org_variant`, and `org_variant_role`
 - [ ] T073 [US4] Write the PL/pgSQL role-assignment validator in `db/functions/validate_role_assignment.sql`
   raising a typed error naming the violated constraint
@@ -312,14 +312,14 @@ order each with its mandated artifact, every figure is numbered and referenced, 
   `normative-classes.puml`, `params-classes.puml`, `planning-classes.puml`, `org-classes.puml` with
   attributes and operations (DR-005)
 - [ ] T085 [US5] Author stage 4 ER diagram source `docs/diagrams/storage/er.puml` in Object-Relational
-  (Metric) form derived from `db/migrations/0001`–`0007` (DR-006)
+  (Metric) form derived from the timestamped migrations in `db/migrations/` (DR-006)
 - [ ] T086 [US5] Build the figure renderer `scripts/render-diagrams.mjs` producing PNGs into
   `docs/diagrams/out/` and a manifest `docs/diagrams/manifest.json` of figure numbers to files
 - [ ] T087 [US5] Build the report assembler `docs/report/build_report.py` using python-docx to fill
   `2378__МОПИС_задание_3.2.docx` while preserving the title page, inserting figures from the manifest, and
   writing the four stages, testing section, conclusion, sources, and both appendices (DR-002, DR-008, DR-009)
 - [ ] T088 [US5] Write the metadata-script appendix to `docs/report/appendix-1-metadata.md` from
-  `db/migrations/0001`–`0007` and `db/functions/*.sql` with comments intact (DR-007)
+  the timestamped migrations in `db/migrations/` and `db/functions/*.sql` with comments intact (DR-007)
 - [ ] T089 [US5] Write the testing section to `docs/report/section-testing.md` from the integration test run
   of the SQL procedures (DR-009)
 - [ ] T090 [US5] Complete `docs/traceability.md` for the report chain and cross-check every DR in
