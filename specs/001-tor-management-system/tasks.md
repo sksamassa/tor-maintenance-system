@@ -277,7 +277,7 @@ attempt an ineligible assignment and verify it is refused naming the violated co
   `app/api/v1/org-variants/route.ts`, and `app/api/v1/org-variants/[id]/activate/route.ts`
 - [X] T077 [P] [US4] Build the role configuration screen `app/(app)/settings/roles/page.tsx` with
   constraints and assignment management
-- [ ] T078 [US4] Seed roles, constraints and two organization variants in `db/seeds/org.ts`, including
+- [X] T078 [US4] Seed roles, constraints and two organization variants in `db/seeds/org.ts`, including
   constraint `RC-PV-01` — `Требуется допуск к сосудам под давлением`
 - [X] T079 [US4] Record the US4 rows in `docs/traceability.md`
 
