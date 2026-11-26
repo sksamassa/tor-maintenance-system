@@ -151,6 +151,33 @@ def add_markdown(document: Document, path: Path, skip_title: bool = False) -> tu
     in_code = False
     code_buffer: list[str] = []
     table_buffer: list[list[str]] = []
+    text_buffer: list[str] = []
+    list_item: list[str] = []
+
+    def flush_item() -> None:
+        """Emit a buffered list item.
+
+        A markdown list item continues over following lines until a blank line or a new
+        marker, so its wrapped lines must be joined rather than split into paragraphs.
+        """
+        nonlocal blocks
+        if list_item:
+            add_body(document, " ".join(list_item))
+            list_item.clear()
+            blocks += 1
+
+    def flush_text() -> None:
+        """Emit buffered source lines as one paragraph.
+
+        Markdown separates paragraphs with blank lines, not line breaks. Without this,
+        every wrapped source line becomes its own paragraph, so sentences break mid-thought
+        and the document grows by roughly a factor of three.
+        """
+        nonlocal blocks
+        if text_buffer:
+            add_body(document, " ".join(text_buffer))
+            text_buffer.clear()
+            blocks += 1
 
     def flush_table() -> None:
         nonlocal tables
@@ -163,6 +190,8 @@ def add_markdown(document: Document, path: Path, skip_title: bool = False) -> tu
         line = raw.rstrip()
 
         if line.startswith("```"):
+            flush_text()
+            flush_item()
             flush_table()
             if in_code:
                 add_code(document, code_buffer)
@@ -178,6 +207,8 @@ def add_markdown(document: Document, path: Path, skip_title: bool = False) -> tu
             continue
 
         if line.startswith("!["):
+            flush_text()
+            flush_item()
             flush_table()
             match = re.match(r"!\[[^\]]*\]\(([^)]+)\)", line)
             if match and add_figure(document, path.parent / match.group(1)):
@@ -185,6 +216,8 @@ def add_markdown(document: Document, path: Path, skip_title: bool = False) -> tu
             continue
 
         if line.startswith("|"):
+            flush_text()
+            flush_item()
             cells = parse_table_row(line)
             if not is_separator(cells):
                 table_buffer.append(cells)
@@ -193,9 +226,13 @@ def add_markdown(document: Document, path: Path, skip_title: bool = False) -> tu
         flush_table()
 
         if not line.strip():
+            flush_text()
+            flush_item()
             continue
 
         if line.startswith("#"):
+            flush_text()
+            flush_item()
             level = len(line) - len(line.lstrip("#"))
             heading_text = re.sub(r"[`*_]", "", line.lstrip("# ").strip())
             # A numbered section title is already emitted by the caller, so the file's
@@ -204,10 +241,22 @@ def add_markdown(document: Document, path: Path, skip_title: bool = False) -> tu
                 skipped_title = True
                 continue
             add_heading(document, heading_text, level)
+            blocks += 1
         else:
-            add_body(document, re.sub(r"[`*_]", "", line))
-        blocks += 1
+            content = re.sub(r"[`*_]", "", line.strip())
+            if re.match(r"^(\d+[.)]|[-*])\s+", content):
+                # A list item is a paragraph of its own: joining it into the surrounding
+                # text turns a numbered flow into an unreadable run-on sentence.
+                flush_text()
+                flush_item()
+                list_item.append(content)
+            elif list_item:
+                list_item.append(content)
+            else:
+                text_buffer.append(content)
 
+    flush_text()
+    flush_item()
     flush_table()
     if in_code and code_buffer:
         add_code(document, code_buffer)
