@@ -47,6 +47,18 @@ foreach ($name in $scripts) {
 Write-Output "   $passed passed, $failed failed"
 if ($failed -gt 0) { $failures++ }
 
+Section "form fields (scripts/verify-form-fields.mjs)"
+& $node scripts/verify-form-fields.mjs
+if ($LASTEXITCODE -ne 0) { $failures++; Write-Output "   FAILED" } else { Write-Output "   ok" }
+
+Section "routes (scripts/verify-routes.mjs)"
+& $node scripts/verify-routes.mjs
+if ($LASTEXITCODE -ne 0) { $failures++; Write-Output "   FAILED" } else { Write-Output "   ok" }
+
+Section "traceability references (scripts/verify-traceability.mjs)"
+& $node scripts/verify-traceability.mjs
+if ($LASTEXITCODE -ne 0) { $failures++; Write-Output "   FAILED" } else { Write-Output "   ok" }
+
 Section "summary"
 if ($failures -eq 0) {
   Write-Output "   all checks passed"
