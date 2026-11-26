@@ -265,21 +265,21 @@ attempt an ineligible assignment and verify it is refused naming the violated co
 
 ### Implementation for User Story 4
 
-- [ ] T072 [US4] Write a new migration from `pnpm db:migrate:create org_model` creating `role`, `role_constraint`,
+- [X] T072 [US4] Write a new migration from `pnpm db:migrate:create org_model` creating `role`, `role_constraint`,
   `role_assignment`, `org_variant`, and `org_variant_role`
-- [ ] T073 [US4] Write the PL/pgSQL role-assignment validator in `db/functions/validate_role_assignment.sql`
+- [X] T073 [US4] Write the PL/pgSQL role-assignment validator in `db/functions/validate_role_assignment.sql`
   raising a typed error naming the violated constraint
-- [ ] T074 [P] [US4] Implement organization repository in `src/db/repositories/org.repository.ts`
-- [ ] T075 [US4] Implement the org service in `src/domain/org/service.ts`, mapping constraint violations to
+- [X] T074 [P] [US4] Implement organization repository in `src/db/repositories/org.repository.ts`
+- [X] T075 [US4] Implement the org service in `src/domain/org/service.ts`, mapping constraint violations to
   `409` with the constraint code and title in `details`
-- [ ] T076 [P] [US4] Implement API routes `app/api/v1/roles/route.ts`,
+- [X] T076 [P] [US4] Implement API routes `app/api/v1/roles/route.ts`,
   `app/api/v1/role-constraints/route.ts`, `app/api/v1/role-assignments/route.ts`,
   `app/api/v1/org-variants/route.ts`, and `app/api/v1/org-variants/[id]/activate/route.ts`
-- [ ] T077 [P] [US4] Build the role configuration screen `app/(app)/settings/roles/page.tsx` with
+- [X] T077 [P] [US4] Build the role configuration screen `app/(app)/settings/roles/page.tsx` with
   constraints and assignment management
 - [ ] T078 [US4] Seed roles, constraints and two organization variants in `db/seeds/org.ts`, including
   constraint `RC-PV-01` — `Требуется допуск к сосудам под давлением`
-- [ ] T079 [US4] Record the US4 rows in `docs/traceability.md`
+- [X] T079 [US4] Record the US4 rows in `docs/traceability.md`
 
 **Checkpoint**: All five functional areas of the application are independently functional
 

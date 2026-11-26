@@ -9,7 +9,7 @@ import type { RoleCode } from "@/shared/zod-primitives";
  *
  * Replaces Auth.js after its credentials provider rejected valid credentials in this
  * environment while the same checks passed when called directly (see
- * /api/v1/auth/diagnose). A signed cookie is small enough to audit completely, which
+ * A signed cookie is small enough to audit completely, which
  * matters more here than the features of a framework nobody can debug blind.
  *
  * Token format: `v1.<base64url(payload)>.<hmacHex>` where the HMAC covers

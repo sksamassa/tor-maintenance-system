@@ -19,6 +19,16 @@ import {
   loginRequestSchema,
   sessionResponseSchema,
 } from "@/shared/zod-primitives";
+import {
+  addEmergencyWorkSchema,
+  createPlanSchema,
+  recordExecutionSchema,
+  updatePlanWorkSchema,
+} from "@/domain/planning/schemas";
+import {
+  createRoleAssignmentSchema,
+  createRoleConstraintSchema,
+} from "@/domain/org/schemas";
 
 /**
  * OpenAPI 3.1 document, generated from the same Zod schemas that validate requests.
@@ -199,6 +209,185 @@ function itemPath(options: {
   };
 }
 
+/** Plan lifecycle and work accounting (phase 4). */
+function planningPaths(): Record<string, JsonSchema> {
+  const planTag = "plans";
+  const planIdParameters = idParameters();
+  const planWorkParameters = [...planIdParameters, ...idParameters("workId")];
+
+  /** A `POST` that advances the plan's state and takes no body. */
+  const stateTransition = (operationId: string, summary: string): JsonSchema => ({
+    tags: [planTag],
+    operationId,
+    summary,
+    parameters: planIdParameters,
+    responses: {
+      "200": { description: "Состояние плана изменено." },
+      ...errorResponses(401, 403, 404, 409, 422, 500),
+    },
+  });
+
+  return {
+    "/api/v1/plans": {
+      get: {
+        tags: [planTag],
+        operationId: "listPlans",
+        summary: "Планы ТОР (с фильтром по экземпляру изделия)",
+        responses: {
+          "200": { description: "Список планов." },
+          ...errorResponses(401, 403, 500),
+        },
+      },
+      post: {
+        tags: [planTag],
+        operationId: "createPlan",
+        summary: "Сформировать план на период",
+        requestBody: {
+          required: true,
+          content: jsonContent(toJsonSchema(createPlanSchema, "input")),
+        },
+        responses: {
+          "201": { description: "План сформирован." },
+          ...errorResponses(400, 401, 403, 404, 409, 422, 500),
+        },
+      },
+    },
+    "/api/v1/plans/{id}": {
+      parameters: planIdParameters,
+      get: {
+        tags: [planTag],
+        operationId: "getPlan",
+        summary: "План с составом работ",
+        responses: {
+          "200": { description: "План найден." },
+          ...errorResponses(401, 403, 404, 500),
+        },
+      },
+    },
+    "/api/v1/plans/{id}/issue": {
+      post: stateTransition("issuePlan", "Выпустить план и зафиксировать состав работ"),
+    },
+    "/api/v1/plans/{id}/close": {
+      post: stateTransition("closePlan", "Закрыть план"),
+    },
+    "/api/v1/plans/{id}/works": {
+      parameters: planIdParameters,
+      post: {
+        tags: [planTag],
+        operationId: "addEmergencyWork",
+        summary: "Добавить внеплановую работу в выпущенный план",
+        requestBody: {
+          required: true,
+          content: jsonContent(toJsonSchema(addEmergencyWorkSchema, "input")),
+        },
+        responses: {
+          "201": { description: "Внеплановая работа добавлена." },
+          ...errorResponses(400, 401, 403, 404, 409, 422, 500),
+        },
+      },
+    },
+    "/api/v1/plans/{id}/works/{workId}": {
+      parameters: planWorkParameters,
+      patch: {
+        tags: [planTag],
+        operationId: "updatePlanWork",
+        summary: "Перенести или отменить работу",
+        requestBody: {
+          required: true,
+          content: jsonContent(toJsonSchema(updatePlanWorkSchema, "input")),
+        },
+        responses: {
+          "200": { description: "Работа изменена." },
+          ...errorResponses(400, 401, 403, 404, 409, 422, 500),
+        },
+      },
+    },
+    "/api/v1/plans/{id}/works/{workId}/execution": {
+      parameters: planWorkParameters,
+      post: {
+        tags: [planTag],
+        operationId: "recordExecution",
+        summary: "Зарегистрировать выполнение работы",
+        requestBody: {
+          required: true,
+          content: jsonContent(toJsonSchema(recordExecutionSchema, "input")),
+        },
+        responses: {
+          "201": { description: "Выполнение зарегистрировано." },
+          ...errorResponses(400, 401, 403, 404, 409, 422, 500),
+        },
+      },
+    },
+  };
+}
+
+/** Organization model: roles, constraints and assignments (phase 6). */
+function organizationPaths(): Record<string, JsonSchema> {
+  const orgTag = "org";
+
+  return {
+    "/api/v1/roles": {
+      get: {
+        tags: [orgTag],
+        operationId: "listRoles",
+        summary: "Роли с исполнителями",
+        responses: {
+          "200": { description: "Список ролей." },
+          ...errorResponses(401, 403, 500),
+        },
+      },
+    },
+    "/api/v1/role-constraints": {
+      get: {
+        tags: [orgTag],
+        operationId: "listRoleConstraints",
+        summary: "Ограничения на назначение ролей",
+        responses: {
+          "200": { description: "Список ограничений." },
+          ...errorResponses(401, 403, 500),
+        },
+      },
+      post: {
+        tags: [orgTag],
+        operationId: "createRoleConstraint",
+        summary: "Добавить ограничение на роль",
+        requestBody: {
+          required: true,
+          content: jsonContent(toJsonSchema(createRoleConstraintSchema, "input")),
+        },
+        responses: {
+          "201": { description: "Ограничение добавлено." },
+          ...errorResponses(400, 401, 403, 404, 422, 500),
+        },
+      },
+    },
+    "/api/v1/role-assignments": {
+      get: {
+        tags: [orgTag],
+        operationId: "listRoleAssignments",
+        summary: "Назначения ролей",
+        responses: {
+          "200": { description: "Список назначений." },
+          ...errorResponses(401, 403, 500),
+        },
+      },
+      post: {
+        tags: [orgTag],
+        operationId: "createRoleAssignment",
+        summary: "Назначить роль исполнителю (проверяется ограничениями)",
+        requestBody: {
+          required: true,
+          content: jsonContent(toJsonSchema(createRoleAssignmentSchema, "input")),
+        },
+        responses: {
+          "201": { description: "Роль назначена." },
+          ...errorResponses(400, 401, 403, 404, 409, 422, 500),
+        },
+      },
+    },
+  };
+}
+
 function normativePaths(): Record<string, JsonSchema> {
   const classifiers = {
     tag: "classifiers",
@@ -319,12 +508,16 @@ export function buildOpenApiDocument(): Record<string, unknown> {
       { name: "classifiers", description: "Классификатор объектов ТОР" },
       { name: "work-types", description: "Классификатор видов работ ТОР" },
       { name: "templates", description: "Шаблоны ТОР (маршрутные технологии)" },
+      { name: "plans", description: "Планы ТОР и учёт выполнения" },
+      { name: "org", description: "Организация ТОР: роли и ограничения" },
     ],
     paths: {
       "/api/v1/health": { get: healthOperation() },
       "/api/v1/auth/login": { post: loginOperation() },
       "/api/v1/auth/session": { get: sessionOperation() },
       ...normativePaths(),
+      ...planningPaths(),
+      ...organizationPaths(),
     },
     components: {
       securitySchemes: {

@@ -7,7 +7,7 @@ import type { RoleCode } from "@/shared/zod-primitives";
  * Credential checking and role resolution.
  *
  * Deliberately framework-free: the same two functions are used by the sign-in action
- * and by the /api/v1/auth/diagnose endpoint, so what the diagnostic reports is exactly
+ * and by the interactive login flow, so what the diagnostic reports is exactly
  * what login does.
  */
 
