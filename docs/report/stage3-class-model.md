@@ -27,6 +27,7 @@
 | `listEquipmentModels()` | `service.ts` |
 | `listInstances()` | `service.ts` |
 | `updateClassifier(command)` | `service.ts` |
+| `getInstanceSummary(id)` | `service.ts` |
 
 ## Нормативные данные ТОР
 
@@ -82,6 +83,8 @@
 
 | Операция | Модуль |
 |---|---|
+| `createParameterAction(formData)` | `actions.ts` |
+| `createParameterConstraintAction(formData)` | `actions.ts` |
 | `listParameters()` | `service.ts` |
 | `listRecentReadings(limit = 20)` | `service.ts` |
 | `listDefinitions()` | `service.ts` |
@@ -92,6 +95,8 @@
 | `createFaultType(input)` | `service.ts` |
 | `listInstanceFaults(instanceId)` | `service.ts` |
 | `createFault(input)` | `service.ts` |
+| `listConstraintsFor(parameterDefId)` | `service.ts` |
+| `createParameterConstraint(input)` | `service.ts` |
 
 ## Планирование и учёт ТОР
 
@@ -122,6 +127,7 @@
 | `addEmergencyWork(command)` | `service.ts` |
 | `listOpenWorkOptions()` | `service.ts` |
 | `recordExecution(command)` | `service.ts` |
+| `getPlanDetail(planId)` | `service.ts` |
 
 ## Организация ТОР
 

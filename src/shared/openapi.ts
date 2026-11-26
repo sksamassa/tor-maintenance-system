@@ -28,6 +28,7 @@ import {
 import {
   createFaultSchema,
   createFaultTypeSchema,
+  createParameterConstraintSchema,
   createParameterDefSchema,
   createReadingSchema,
 } from "@/domain/params/schemas";
@@ -444,6 +445,30 @@ function parametersPaths(): Record<string, JsonSchema> {
         },
         responses: {
           "201": { description: "Измерение сохранено; признак допуска вычислен базой." },
+          ...errorResponses(400, 401, 403, 404, 409, 422, 500),
+        },
+      },
+    },
+    "/api/v1/parameter-constraints": {
+      get: {
+        tags: [tag],
+        operationId: "listParameterConstraints",
+        summary: "Ограничения параметра (параметр parameterDefId)",
+        responses: {
+          "200": { description: "Список ограничений." },
+          ...errorResponses(400, 401, 403, 500),
+        },
+      },
+      post: {
+        tags: [tag],
+        operationId: "createParameterConstraint",
+        summary: "Объявить ограничение на значение параметра",
+        requestBody: {
+          required: true,
+          content: jsonContent(toJsonSchema(createParameterConstraintSchema, "input")),
+        },
+        responses: {
+          "201": { description: "Ограничение объявлено." },
           ...errorResponses(400, 401, 403, 404, 409, 422, 500),
         },
       },

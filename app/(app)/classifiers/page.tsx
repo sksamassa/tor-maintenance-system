@@ -127,7 +127,8 @@ export default async function ClassifiersPage({
 
       {notice ? (
         <p
-          role="status"
+          role={params.error ? "alert" : "status"}
+          aria-live={params.error ? "assertive" : "polite"}
           className={params.error ? "text-sm text-destructive" : "text-sm text-muted-foreground"}
         >
           {notice}

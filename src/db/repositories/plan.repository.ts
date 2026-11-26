@@ -216,3 +216,29 @@ export async function addEmergencyWork(
     .returning(workColumns)
     .executeTakeFirstOrThrow();
 }
+export interface PlanWorkExecution {
+  plan_work_id: number;
+  executed_at: Date;
+  performed_by: string;
+  note: string | null;
+}
+
+/** Executions of a plan's works, with the performer's name, for the planned-vs-actual view. */
+export async function listExecutionsByPlan(
+  db: Executor,
+  planId: number,
+): Promise<PlanWorkExecution[]> {
+  return db
+    .selectFrom("work_execution")
+    .innerJoin("plan_work", "plan_work.id", "work_execution.plan_work_id")
+    .innerJoin("app_user", "app_user.id", "work_execution.performed_by")
+    .select([
+      "work_execution.plan_work_id",
+      "work_execution.executed_at",
+      "work_execution.note",
+      "app_user.display_name as performed_by",
+    ])
+    .where("plan_work.plan_id", "=", planId)
+    .orderBy("work_execution.executed_at", "asc")
+    .execute();
+}

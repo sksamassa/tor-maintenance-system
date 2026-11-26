@@ -24,6 +24,9 @@ cacheDir: .pnpm-cache
 # hoisted install would let ajv 8 shadow ESLint's copy. Scope the downgrade to ESLint.
 overrides:
   eslint>ajv: 6.15.0
+  # tinypool <= 2.1.0 has a prototype-pollution gadget that leads to remote code
+  # execution (via vitest's worker pool). Patched in 2.1.1; found by `pnpm audit`.
+  tinypool: ^2.1.1
 
 # esbuild's install script only verifies its platform binary, which ships as the
 # optional @esbuild/win32-x64 package. Allow it so `pnpm install` exits cleanly.

@@ -48,17 +48,17 @@
 
 | Требование | Раздел отчёта | Артефакт | Статус |
 |---|---|---|---|
-| DR-001 | Титульный лист, Аннотация, Summary | `2378__МОПИС_задание_3.2.docx` | planned |
-| DR-002 | Четыре этапа «Содержания работы» | `docs/report/` | planned |
-| DR-003 | Этап 1. Анализ исходных данных и ЛА | `docs/diagrams/analysis/` | planned |
-| DR-004 | Этап 2. Функциональные требования | `docs/diagrams/usecases/` | planned |
-| DR-005 | Этап 3. Модель классов этапа проектирования | `docs/diagrams/design/` | planned |
-| DR-006 | Этап 4. Модель хранения | `docs/diagrams/storage/` | planned |
-| DR-007 | Приложение 1. Скрипты метаданных | `db/migrations/`, `db/functions/` | planned |
-| DR-008 | Приложение 2. Примеры ТОР | `db/seeds/` | planned |
-| DR-009 | Тестирование (SQL-процедуры) | `tests/integration/` | planned |
-| DR-010 | Оформление (A4, TNR 14, ≥30 с.) | `docs/report/build_report.py` | planned |
-| DR-011 | Нумерация и ссылки на рисунки | `docs/diagrams/manifest.json` | planned |
+| DR-001 | Титульный лист, Аннотация, Summary | `2378__МОПИС_задание_3.2.docx` | built |
+| DR-002 | Четыре этапа «Содержания работы» | `docs/report/` | built |
+| DR-003 | Этап 1. Анализ исходных данных и ЛА | `docs/diagrams/analysis/` | built |
+| DR-004 | Этап 2. Функциональные требования | `docs/diagrams/usecases/` | built |
+| DR-005 | Этап 3. Модель классов этапа проектирования | `docs/diagrams/design/` | built |
+| DR-006 | Этап 4. Модель хранения | `docs/diagrams/storage/` | built |
+| DR-007 | Приложение 1. Скрипты метаданных | `db/migrations/` | built |
+| DR-008 | Приложение 2. Примеры ТОР | `db/seeds/` | built |
+| DR-009 | Тестирование (SQL-процедуры) | `db/scripts/` | built |
+| DR-010 | Оформление (A4, TNR 14, ≥30 с.) | `docs/report/assemble_report.py` | built |
+| DR-011 | Нумерация и ссылки на рисунки | `docs/report/figures/` | built |
 
 ## Порядок обновления
 

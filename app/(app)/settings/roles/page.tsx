@@ -34,14 +34,14 @@ type Variants = Awaited<ReturnType<typeof listOrgVariants>>;
 function Banner({ params }: { params: Record<string, string | undefined> }) {
   if (params.error) {
     return (
-      <p className="rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm">
+      <p role="alert" aria-live="assertive" className="rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm">
         {params.error}
       </p>
     );
   }
   if (params.constraint || params.removed || params.assigned) {
     return (
-      <p className="rounded-md border border-border bg-muted px-4 py-3 text-sm">
+      <p role="status" aria-live="polite" className="rounded-md border border-border bg-muted px-4 py-3 text-sm">
         Изменения сохранены.
       </p>
     );

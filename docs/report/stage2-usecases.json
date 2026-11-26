@@ -61,6 +61,18 @@
       "actor": "любой аутентифицированный пользователь"
     },
     {
+      "url": "/api/v1/parameter-constraints",
+      "method": "GET",
+      "action": "просмотр",
+      "actor": "Администратор, Методист"
+    },
+    {
+      "url": "/api/v1/parameter-constraints",
+      "method": "POST",
+      "action": "создание",
+      "actor": "Администратор, Методист"
+    },
+    {
       "url": "/api/v1/parameters",
       "method": "GET",
       "action": "просмотр",

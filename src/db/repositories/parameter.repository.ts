@@ -193,3 +193,47 @@ export async function insertFault(
     .returning(["id", "instance_id", "fault_type_id", "detected_at", "note"])
     .executeTakeFirstOrThrow();
 }
+export interface ParameterConstraintRow {
+  id: number;
+  parameter_def_id: number;
+  kind: string;
+  min_value: number | null;
+  max_value: number | null;
+  enum_values: string[] | null;
+}
+
+/** Constraints of one parameter definition. */
+export async function listConstraintsByDef(
+  db: Executor,
+  parameterDefId: number,
+): Promise<ParameterConstraintRow[]> {
+  return db
+    .selectFrom("parameter_constraint")
+    .select(["id", "parameter_def_id", "kind", "min_value", "max_value", "enum_values"])
+    .where("parameter_def_id", "=", parameterDefId)
+    .orderBy("id", "asc")
+    .execute();
+}
+
+export async function insertConstraint(
+  db: Executor,
+  input: {
+    parameterDefId: number;
+    kind: "range" | "enum_set" | "tolerance";
+    minValue: number | null;
+    maxValue: number | null;
+    enumValues: string[] | null;
+  },
+): Promise<ParameterConstraintRow> {
+  return db
+    .insertInto("parameter_constraint")
+    .values({
+      parameter_def_id: input.parameterDefId,
+      kind: input.kind,
+      min_value: input.minValue,
+      max_value: input.maxValue,
+      enum_values: input.enumValues,
+    })
+    .returning(["id", "parameter_def_id", "kind", "min_value", "max_value", "enum_values"])
+    .executeTakeFirstOrThrow();
+}

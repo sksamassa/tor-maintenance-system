@@ -5,6 +5,7 @@ import type {
   CreateFaultTypeInput,
   CreateParameterDefInput,
   CreateReadingInput,
+  CreateParameterConstraintInput,
 } from "@/domain/params/schemas";
 import { ValidationError } from "@/shared/errors";
 
@@ -188,4 +189,22 @@ function mapParamsError(error: unknown): Error {
     return new ValidationError("Вид неисправности с таким кодом уже существует");
   }
   return error;
+}
+/** Constraints declared for one parameter. */
+export async function listConstraintsFor(parameterDefId: number) {
+  return repo.listConstraintsByDef(getDb(), parameterDefId);
+}
+
+/**
+ * Declare a constraint on a parameter.
+ *
+ * The trigger reads these rows when a measurement is inserted, so a constraint added here
+ * takes effect immediately for every subsequent reading: no redeploy, no cache to clear.
+ */
+export async function createParameterConstraint(input: CreateParameterConstraintInput) {
+  try {
+    return await repo.insertConstraint(getDb(), input);
+  } catch (error) {
+    throw mapParamsError(error);
+  }
 }

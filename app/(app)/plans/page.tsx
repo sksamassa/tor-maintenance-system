@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireAuth } from "@/auth/require-role";
 import type { InstanceSummary } from "@/domain/objects/service";
 import { listInstances } from "@/domain/objects/service";
@@ -70,7 +71,7 @@ function WorksTable({ works }: { works: Works }) {
                 <span className="ml-2 text-xs text-destructive">вне шаблона</span>
               ) : null}
             </TableCell>
-            <TableCell className="text-muted-foreground">{work.due_date ?? "—"}</TableCell>
+            <TableCell className="text-muted-foreground">{formatDay(work.due_date)}</TableCell>
             <TableCell className="text-muted-foreground">
               {work.due_interval_days ? `${work.due_interval_days} дн.` : "—"}
             </TableCell>
@@ -129,8 +130,11 @@ async function PlansForInstance({ instanceId }: { instanceId: number }) {
           return (
             <div key={plan.id} className="flex flex-col gap-2">
               <h3 className="text-base font-medium">
-                План на {plan.period_start} — {plan.period_end}
+                План на {formatDay(plan.period_start)} — {formatDay(plan.period_end)}
                 <span className="ml-2 text-sm font-normal text-muted-foreground">{plan.state}</span>
+                <Link href={`/plans/${plan.id}`} className="ml-3 text-sm font-normal underline">
+                  план и факт
+                </Link>
               </h3>
               <WorksTable works={works} />
             </div>
@@ -214,6 +218,11 @@ function buildNotice(
   }
   return params.created ? (messages.created ?? null) : null;
 }
+/** Render a date column as text; a Date object here would throw "Objects are not valid as a React child". */
+function formatDay(value: Date | string | null | undefined): string {
+  if (!value) return "—";
+  return new Date(value).toISOString().slice(0, 10);
+}
 export default async function PlansPage({
   searchParams,
 }: {
@@ -237,7 +246,8 @@ export default async function PlansPage({
 
       {notice ? (
         <p
-          role="status"
+          role={params.error ? "alert" : "status"}
+          aria-live={params.error ? "assertive" : "polite"}
           className={params.error ? "text-sm text-destructive" : "text-sm text-muted-foreground"}
         >
           {notice}

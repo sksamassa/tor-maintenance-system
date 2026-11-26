@@ -243,3 +243,23 @@ export async function recordExecution(
     return execution;
   });
 }
+/**
+ * A plan with its works and the recorded executions, for the planned-vs-actual view.
+ *
+ * Works without an execution are simply absent from the execution list; the page decides
+ * how to render "planned but not done" rather than the service inventing a null record.
+ */
+export async function getPlanDetail(planId: number) {
+  const db = getDb();
+  const [plan, works, executions] = await Promise.all([
+    repo.getById(db, planId),
+    repo.listWorks(db, planId),
+    repo.listExecutionsByPlan(db, planId),
+  ]);
+
+  if (!plan) {
+    throw new NotFoundError("План ТОР", planId);
+  }
+
+  return { plan, works, executions };
+}

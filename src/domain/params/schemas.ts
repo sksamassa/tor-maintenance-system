@@ -52,3 +52,31 @@ export type CreateParameterDefInput = z.infer<typeof createParameterDefSchema>;
 export type CreateReadingInput = z.infer<typeof createReadingSchema>;
 export type CreateFaultTypeInput = z.infer<typeof createFaultTypeSchema>;
 export type CreateFaultInput = z.infer<typeof createFaultSchema>;
+export const constraintKindSchema = z.enum(["range", "enum_set", "tolerance"]);
+
+/**
+ * A constraint's shape follows its kind: a range needs bounds, an enumeration needs values.
+ * The database enforces the same rule; checking here turns a 500 into a clear 400.
+ */
+export const createParameterConstraintSchema = z
+  .object({
+    parameterDefId: z.coerce.number().int().positive(),
+    kind: constraintKindSchema,
+    minValue: z.coerce.number().finite().nullable().default(null),
+    maxValue: z.coerce.number().finite().nullable().default(null),
+    enumValues: z.array(z.string().trim().min(1)).nullable().default(null),
+  })
+  .refine(
+    (value) => value.kind !== "range" || (value.minValue !== null && value.maxValue !== null),
+    { message: "Для диапазона нужны обе границы" },
+  )
+  .refine((value) => value.kind !== "enum_set" || (value.enumValues?.length ?? 0) > 0, {
+    message: "Для перечня нужен хотя бы один допустимый вариант",
+  })
+  .refine(
+    (value) =>
+      value.minValue === null || value.maxValue === null || value.minValue <= value.maxValue,
+    { message: "Нижняя граница должна быть не больше верхней" },
+  );
+
+export type CreateParameterConstraintInput = z.infer<typeof createParameterConstraintSchema>;

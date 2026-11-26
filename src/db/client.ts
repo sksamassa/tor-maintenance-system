@@ -11,6 +11,12 @@ const { Pool, types } = pg;
 types.setTypeParser(20, (value: string) => Number(value));
 types.setTypeParser(1700, (value: string) => Number(value));
 
+// PostgreSQL `date` (OID 1082) carries no time and no zone. node-postgres parses it into a
+// JS Date at local midnight, which is not what the column means and which renders as
+// "Objects are not valid as a React child" the moment a page prints one. The schema types
+// these columns as strings, so return the ISO text the database actually stores.
+types.setTypeParser(1082, (value: string) => value);
+
 let pool: pg.Pool | null = null;
 let database: Kysely<Database> | null = null;
 

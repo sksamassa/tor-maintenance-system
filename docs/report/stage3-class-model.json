@@ -36,7 +36,8 @@
         "listClassifierSubtree()",
         "listEquipmentModels()",
         "listInstances()",
-        "updateClassifier()"
+        "updateClassifier()",
+        "getInstanceSummary()"
       ]
     },
     {
@@ -195,6 +196,8 @@
         }
       ],
       "operations": [
+        "createParameterAction()",
+        "createParameterConstraintAction()",
         "listParameters()",
         "listRecentReadings()",
         "listDefinitions()",
@@ -204,7 +207,9 @@
         "listFaultTypeOptions()",
         "createFaultType()",
         "listInstanceFaults()",
-        "createFault()"
+        "createFault()",
+        "listConstraintsFor()",
+        "createParameterConstraint()"
       ]
     },
     {
@@ -271,7 +276,8 @@
         "updatePlanWork()",
         "addEmergencyWork()",
         "listOpenWorkOptions()",
-        "recordExecution()"
+        "recordExecution()",
+        "getPlanDetail()"
       ]
     },
     {

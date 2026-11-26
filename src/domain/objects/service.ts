@@ -144,3 +144,30 @@ export async function updateClassifier(command: UpdateClassifierCommand): Promis
     return updated;
   });
 }
+/** One instance with its model, for the history screen header. */
+export async function getInstanceSummary(
+  id: number,
+): Promise<{ id: number; serialNumber: string | null; modelName: string; status: string }> {
+  const row = await getDb()
+    .selectFrom("equipment_instance")
+    .innerJoin("tor_classifier", "tor_classifier.id", "equipment_instance.classifier_id")
+    .select([
+      "equipment_instance.id",
+      "equipment_instance.serial_number",
+      "equipment_instance.status",
+      "tor_classifier.name as model_name",
+    ])
+    .where("equipment_instance.id", "=", id)
+    .executeTakeFirst();
+
+  if (!row) {
+    throw new NotFoundError("Экземпляр изделия", id);
+  }
+
+  return {
+    id: row.id,
+    serialNumber: row.serial_number,
+    modelName: row.model_name,
+    status: row.status,
+  };
+}

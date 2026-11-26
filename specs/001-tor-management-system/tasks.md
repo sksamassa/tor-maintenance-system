@@ -190,7 +190,7 @@ actual resources, then change a normative rule and verify the issued plan is unc
   `app/api/v1/plans/[id]/close/route.ts` (only when every work is terminal)
 - [X] T051 [P] [US2] Implement API routes `app/api/v1/plans/[id]/works/[...]/route.ts` for work updates and
   `app/api/v1/plans/[id]/works/[workId]/execution/route.ts` for execution recording
-- [ ] T052 [P] [US2] Build the plan screen `app/(app)/plans/[id]/page.tsx` showing planned versus actual
+- [X] T052 [P] [US2] Build the plan screen `app/(app)/plans/[id]/page.tsx` showing planned versus actual
   with status badges distinguishing `Внеплановый`, `Отложено`, `Отменено`, `Выполнено`
 - [X] T053 [P] [US2] Build the plan generation dialog `app/(app)/plans/new/page.tsx` (instance + period,
   generate, then issue)
@@ -235,11 +235,11 @@ out-of-range values, and verify only the out-of-range value is flagged and the i
   `app/api/v1/parameters/[id]/constraints/route.ts`, and `app/api/v1/instances/[id]/readings/route.ts`
 - [X] T064 [P] [US3] Implement API routes `app/api/v1/fault-types/route.ts` and
   `app/api/v1/instances/[id]/faults/route.ts`
-- [ ] T065 [P] [US3] Build the parameter composition screen `app/(app)/parameters/page.tsx` for editing
+- [X] T065 [P] [US3] Build the parameter composition screen `app/(app)/parameters/page.tsx` for editing
   per-subclass parameter sets and their constraints
-- [ ] T066 [P] [US3] Build the instance history screen `app/(app)/instances/[id]/history/page.tsx` showing
+- [X] T066 [P] [US3] Build the instance history screen `app/(app)/instances/[id]/history/page.tsx` showing
   readings with `Вне допуска` flags, timestamps, sources, and linked faults
-- [ ] T067 [US3] Seed parameters and readings in `db/seeds/parameters.ts`: `Давление на выходе`
+- [X] T067 [US3] Seed parameters and readings in `db/seeds/parameters.ts`: `Давление на выходе`
   (0.20–0.80 МПа), `Состояние торцевого уплотнения` (enum `норма`, `износ`, `течь`), and `F-LEAK-01`
 - [X] T068 [US3] Record the US3 rows in `docs/traceability.md`
 
@@ -335,10 +335,10 @@ order each with its mandated artifact, every figure is numbered and referenced, 
 
 **Purpose**: Hardening and consistency across all stories
 
-- [ ] T092 [P] Run the full quality gate `node scripts/quality-gate.mjs` and fix every failure
+- [X] T092 [P] Run the full quality gate `node scripts/quality-gate.mjs` and fix every failure
 - [ ] T093 [P] Verify `pnpm audit` reports no high or critical vulnerabilities and wire that check into
   `scripts/quality-gate.mjs` (Principle I)
-- [ ] T094 [P] Add ADRs in `docs/adr/` for the six most consequential decisions from
+- [X] T094 [P] Add ADRs in `docs/adr/` for the six most consequential decisions from
   [research.md](./research.md) (D2, D3, D5, D6, D7, D9)
 - [X] T095 [P] Complete `docs/glossary.md` and confirm terminology consistency across UI strings, schema
   comments, and the report (FR-027)
@@ -350,7 +350,7 @@ order each with its mandated artifact, every figure is numbered and referenced, 
   ≤10, with the thresholds enforced in `eslint.config.mjs`; refactor violations
 - [ ] T099 Run the full [quickstart.md](./quickstart.md) validation suite VS-1 … VS-8 and record the results
   in its §5.2 run record
-- [ ] T100 Final review: confirm all 27 FR and 11 DR rows in `docs/traceability.md` point at real artifacts,
+- [X] T100 Final review: confirm all 27 FR and 11 DR rows in `docs/traceability.md` point at real artifacts,
   and that `.env`, Word lock files, and diagram build output are untracked
 
 ---
