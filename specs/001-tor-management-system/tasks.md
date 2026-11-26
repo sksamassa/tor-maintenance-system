@@ -241,7 +241,7 @@ out-of-range values, and verify only the out-of-range value is flagged and the i
   readings with `Вне допуска` flags, timestamps, sources, and linked faults
 - [ ] T067 [US3] Seed parameters and readings in `db/seeds/parameters.ts`: `Давление на выходе`
   (0.20–0.80 МПа), `Состояние торцевого уплотнения` (enum `норма`, `износ`, `течь`), and `F-LEAK-01`
-- [ ] T068 [US3] Record the US3 rows in `docs/traceability.md`
+- [X] T068 [US3] Record the US3 rows in `docs/traceability.md`
 
 **Checkpoint**: User Stories 1–3 independently functional; condition-based maintenance now possible
 

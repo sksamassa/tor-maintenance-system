@@ -15,6 +15,7 @@ import re
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Mm, Pt
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATE = ROOT / "2378__МОПИС_задание_3.2.docx"
@@ -48,6 +49,9 @@ BODY_SIZE = Pt(14)
 TABLE_SIZE = Pt(10)
 CODE_FONT = "Consolas"
 CODE_SIZE = Pt(9)
+# A figure must leave room for its caption inside the 257 mm text block.
+MAX_FIGURE_WIDTH_MM = 165
+MAX_FIGURE_HEIGHT_MM = 195
 
 
 def configure(document: Document) -> None:
@@ -136,8 +140,19 @@ def add_figure(document: Document, path: Path) -> bool:
     """Insert a figure at the full text width, keeping its caption with it."""
     if not path.exists():
         return False
-    document.add_picture(str(path), width=Mm(165))
-    document.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+    # Fit inside the text block while leaving room for the caption: a picture scaled only
+    # by width can grow taller than the page, and then its caption is pushed to the next
+    # page no matter how the paragraph properties are set.
+    with Image.open(path) as source:
+        pixels_w, pixels_h = source.size
+    scale = min(MAX_FIGURE_WIDTH_MM / pixels_w, MAX_FIGURE_HEIGHT_MM / pixels_h)
+
+    document.add_picture(str(path), width=Mm(pixels_w * scale))
+    paragraph = document.paragraphs[-1]
+    paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    # The caption is the paragraph that follows; without this it can be pushed to the
+    # next page, leaving a figure with no caption and a caption with no figure.
+    paragraph.paragraph_format.keep_with_next = True
     return True
 
 def add_markdown(document: Document, path: Path, skip_title: bool = False) -> tuple[int, int, int]:
