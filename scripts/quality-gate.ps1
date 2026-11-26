@@ -32,7 +32,10 @@ $scripts = @(
   "verify-plan-freeze",
   "verify-parameter-rules",
   "verify-org-model",
-  "verify-session-token"
+  "verify-session-token",
+  "verify-date-types",
+  "verify-constraint-kinds",
+  "verify-enum-alignment"
 )
 $passed = 0
 $failed = 0

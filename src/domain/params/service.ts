@@ -179,7 +179,7 @@ function mapParamsError(error: unknown): Error {
   if (!(error instanceof Error)) {
     return new ValidationError("Операция отклонена базой данных");
   }
-  if (/допустим|нарушает|ограничен/u.test(error.message)) {
+  if (/допустим|нарушает|ограничен|violates check constraint|invalid input value for enum/u.test(error.message)) {
     return new ValidationError(error.message);
   }
   if (/uq_parameter_def_code/u.test(error.message)) {
@@ -203,7 +203,14 @@ export async function listConstraintsFor(parameterDefId: number) {
  */
 export async function createParameterConstraint(input: CreateParameterConstraintInput) {
   try {
-    return await repo.insertConstraint(getDb(), input);
+    return await repo.insertConstraint(getDb(), {
+      parameterDefId: input.parameterDefId,
+      kind: input.kind,
+      minValue: input.minValue,
+      maxValue: input.maxValue,
+      enumValues: input.enumValues,
+      tolerance: input.toleranceValue,
+    });
   } catch (error) {
     throw mapParamsError(error);
   }

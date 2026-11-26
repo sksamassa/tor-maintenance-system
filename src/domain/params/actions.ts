@@ -55,6 +55,7 @@ export async function createParameterConstraintAction(formData: FormData): Promi
     minValue: formData.get("minValue") || null,
     maxValue: formData.get("maxValue") || null,
     enumValues: rawEnum === "" ? null : rawEnum.split(",").map((item) => item.trim()),
+    toleranceValue: formData.get("toleranceValue") || null,
   });
 
   if (!parsed.success) {

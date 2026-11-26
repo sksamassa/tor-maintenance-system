@@ -200,6 +200,7 @@ export interface ParameterConstraintRow {
   min_value: number | null;
   max_value: number | null;
   enum_values: string[] | null;
+  tolerance: number | null;
 }
 
 /** Constraints of one parameter definition. */
@@ -209,7 +210,7 @@ export async function listConstraintsByDef(
 ): Promise<ParameterConstraintRow[]> {
   return db
     .selectFrom("parameter_constraint")
-    .select(["id", "parameter_def_id", "kind", "min_value", "max_value", "enum_values"])
+    .select(["id", "parameter_def_id", "kind", "min_value", "max_value", "enum_values", "tolerance"])
     .where("parameter_def_id", "=", parameterDefId)
     .orderBy("id", "asc")
     .execute();
@@ -223,6 +224,7 @@ export async function insertConstraint(
     minValue: number | null;
     maxValue: number | null;
     enumValues: string[] | null;
+    tolerance: number | null;
   },
 ): Promise<ParameterConstraintRow> {
   return db
@@ -233,7 +235,8 @@ export async function insertConstraint(
       min_value: input.minValue,
       max_value: input.maxValue,
       enum_values: input.enumValues,
+      tolerance: input.tolerance,
     })
-    .returning(["id", "parameter_def_id", "kind", "min_value", "max_value", "enum_values"])
+    .returning(["id", "parameter_def_id", "kind", "min_value", "max_value", "enum_values", "tolerance"])
     .executeTakeFirstOrThrow();
 }

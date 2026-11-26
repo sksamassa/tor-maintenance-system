@@ -65,10 +65,14 @@ export const createParameterConstraintSchema = z
     minValue: z.coerce.number().finite().nullable().default(null),
     maxValue: z.coerce.number().finite().nullable().default(null),
     enumValues: z.array(z.string().trim().min(1)).nullable().default(null),
+    toleranceValue: z.coerce.number().positive().nullable().default(null),
   })
   .refine(
     (value) => value.kind !== "range" || (value.minValue !== null && value.maxValue !== null),
     { message: "Для диапазона нужны обе границы" },
+  )
+  .refine((value) => value.kind !== "tolerance" || value.toleranceValue !== null, {
+    message: "Для допуска нужно положительное значение" }
   )
   .refine((value) => value.kind !== "enum_set" || (value.enumValues?.length ?? 0) > 0, {
     message: "Для перечня нужен хотя бы один допустимый вариант",

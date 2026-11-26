@@ -177,6 +177,10 @@ function AddConstraintForm({ parameters }: { parameters: Parameters }) {
         <input name="maxValue" className="w-24 rounded-md border border-border px-3 py-2" />
       </label>
       <label className="flex flex-col gap-1 text-sm">
+        Допуск (±)
+        <input name="toleranceValue" className="w-24 rounded-md border border-border px-3 py-2" />
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
         Перечень (через запятую)
         <input name="enumValues" className="w-48 rounded-md border border-border px-3 py-2" />
       </label>
