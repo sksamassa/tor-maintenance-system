@@ -21,10 +21,12 @@ TEMPLATE = ROOT / "2378__МОПИС_задание_3.2.docx"
 OUTPUT = ROOT / "docs" / "report" / "draft-report.docx"
 
 SECTIONS = [
+    ("docs/report/00-introduction.md", None),
     ("docs/report/stage2-usecases.md", "2. Функциональные требования"),
     ("docs/report/stage3-class-model.md", "3. Модель классов этапа проектирования"),
     ("docs/report/stage4-description.md", "4. Модель хранения"),
     ("docs/report/section-testing.md", "5. Тестирование"),
+    ("docs/report/06-conclusion.md", None),
     ("docs/report/appendix-1-metadata.md", None),
 ]
 
@@ -117,12 +119,13 @@ def add_table(document: Document, rows: list[list[str]]) -> None:
     document.add_paragraph()
 
 
-def add_markdown(document: Document, path: Path) -> tuple[int, int, int]:
+def add_markdown(document: Document, path: Path, skip_title: bool = False) -> tuple[int, int, int]:
     """Convert a generated markdown file; returns (blocks, tables, code blocks)."""
     if not path.exists():
         return (0, 0, 0)
 
     blocks = tables = listings = 0
+    skipped_title = False
     in_code = False
     code_buffer: list[str] = []
     table_buffer: list[list[str]] = []
@@ -165,7 +168,13 @@ def add_markdown(document: Document, path: Path) -> tuple[int, int, int]:
 
         if line.startswith("#"):
             level = len(line) - len(line.lstrip("#"))
-            add_heading(document, re.sub(r"[`*_]", "", line.lstrip("# ").strip()), level)
+            heading_text = re.sub(r"[`*_]", "", line.lstrip("# ").strip())
+            # A numbered section title is already emitted by the caller, so the file's
+            # own top-level heading would appear twice.
+            if skip_title and level == 1 and not skipped_title:
+                skipped_title = True
+                continue
+            add_heading(document, heading_text, level)
         else:
             add_body(document, re.sub(r"[`*_]", "", line))
         blocks += 1
@@ -211,7 +220,7 @@ def main() -> None:
     for relative, title in SECTIONS:
         if title:
             add_heading(document, title, 1)
-        blocks, tables, listings = add_markdown(document, ROOT / relative)
+        blocks, tables, listings = add_markdown(document, ROOT / relative, skip_title=bool(title))
         totals["blocks"] += blocks
         totals["tables"] += tables
         totals["listings"] += listings
