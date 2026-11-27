@@ -1,0 +1,18 @@
+/* ВУ-4. Планирование ТОР. */
+digraph vu4 {
+  graph [rankdir=LR, fontname="Arial", fontsize=11, nodesep=0.6, ranksep=1.1, bgcolor="white"];
+  node  [fontname="Arial", fontsize=10];
+  edge  [color="#333333"];
+
+  actor [shape=box, style="rounded", label=<<B>Планировщик</B><BR/><FONT POINT-SIZE="9">ведёт план по экземпляру изделия</FONT>>];
+  usecases [shape=plaintext, label=<
+    <TABLE BORDER="0" CELLSPACING="14" CELLPADDING="0">
+      <TR><TD><FONT>Сформировать план на период</FONT></TD></TR>
+      <TR><TD><FONT>Проверить состав и сроки работ плана</FONT></TD></TR>
+      <TR><TD><FONT>Выпустить план (фиксация состава)</FONT></TD></TR>
+      <TR><TD><FONT>Закрыть план по завершении периода</FONT></TD></TR>
+    </TABLE>>];
+
+  actor -> usecases [dir=none, penwidth=1.1];
+  { rank=same; actor; usecases; }
+}

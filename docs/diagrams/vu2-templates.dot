@@ -1,0 +1,19 @@
+/* ВУ-2. Формирование шаблона ТОР. */
+digraph vu2 {
+  graph [rankdir=LR, fontname="Arial", fontsize=11, nodesep=0.6, ranksep=1.1, bgcolor="white"];
+  node  [fontname="Arial", fontsize=10];
+  edge  [color="#333333"];
+
+  actor [shape=box, style="rounded", label=<<B>Методист</B><BR/><FONT POINT-SIZE="9">владелец нормативных данных</FONT>>];
+  usecases [shape=plaintext, label=<
+    <TABLE BORDER="0" CELLSPACING="14" CELLPADDING="0">
+      <TR><TD><FONT>Создать шаблон для модели или составной части</FONT></TD></TR>
+      <TR><TD><FONT>Добавить работу в конец шаблона</FONT></TD></TR>
+      <TR><TD><FONT>Указать периодичность и трудоёмкость работы</FONT></TD></TR>
+      <TR><TD><FONT>Указать требуемые ресурсы и их количество</FONT></TD></TR>
+      <TR><TD><FONT>Ввести шаблон в действие (статус «действует»)</FONT></TD></TR>
+    </TABLE>>];
+
+  actor -> usecases [dir=none, penwidth=1.1];
+  { rank=same; actor; usecases; }
+}

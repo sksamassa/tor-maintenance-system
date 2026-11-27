@@ -1,0 +1,47 @@
+/*
+ * System design: the layers of the application and the direction of dependencies.
+ *
+ * Laid out as a chain, top to bottom, because the direction is the message: a screen never
+ * reaches the database directly, and only the repository layer issues SQL.
+ */
+digraph architecture {
+  graph [rankdir=TB, fontname="Arial", fontsize=11, nodesep=0.3, ranksep=0.4, bgcolor="white"];
+  node  [shape=plaintext, fontname="Arial", fontsize=10];
+  edge  [color="#444444", fontname="Arial", fontsize=9];
+
+  ui [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5">
+      <TR><TD BGCOLOR="#E8EEF7"><B>Представление</B> (9 экранов, Next.js App Router)</TD></TR>
+      <TR><TD ALIGN="LEFT">страницы · формы · серверные действия</TD></TR>
+    </TABLE>>];
+
+  api [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5">
+      <TR><TD BGCOLOR="#E8EEF7"><B>Программный интерфейс</B> (26 путей, 42 операции)</TD></TR>
+      <TR><TD ALIGN="LEFT">проверка прав · коды ошибок · описание OpenAPI</TD></TR>
+    </TABLE>>];
+
+  domain [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5">
+      <TR><TD BGCOLOR="#E8F4E8"><B>Доменный слой</B> (5 ограниченных контекстов)</TD></TR>
+      <TR><TD ALIGN="LEFT">objects · normative · params · planning · org</TD></TR>
+      <TR><TD ALIGN="LEFT">схемы Zod — единый источник типов и контракта</TD></TR>
+    </TABLE>>];
+
+  data [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5">
+      <TR><TD BGCOLOR="#F6EDE3"><B>Доступ к данным</B> (Kysely)</TD></TR>
+      <TR><TD ALIGN="LEFT">репозитории · транзакции · атрибуция автора</TD></TR>
+    </TABLE>>];
+
+  db [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5">
+      <TR><TD BGCOLOR="#F2F2F2"><B>PostgreSQL 16</B></TD></TR>
+      <TR><TD ALIGN="LEFT">24 таблицы · 7 функций · триггеры и ограничения</TD></TR>
+    </TABLE>>];
+
+  ui -> api [label="HTTP-запрос"];
+  api -> domain [label="вызов сервиса"];
+  domain -> data [label="чтение и запись"];
+  data -> db [label="SQL"];
+}

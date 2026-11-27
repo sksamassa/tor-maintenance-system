@@ -55,6 +55,10 @@ Section "openapi static copy (scripts/emit-openapi.mjs --check)"
 & $node scripts/emit-openapi.mjs --check
 if ($LASTEXITCODE -ne 0) { $failures++; Write-Output "   FAILED" } else { Write-Output "   ok" }
 
+Section "accessibility (scripts/verify-a11y.mjs)"
+& $node scripts/verify-a11y.mjs
+if ($LASTEXITCODE -ne 0) { $failures++; Write-Output "   FAILED" } else { Write-Output "   ok" }
+
 Section "form fields (scripts/verify-form-fields.mjs)"
 & $node scripts/verify-form-fields.mjs
 if ($LASTEXITCODE -ne 0) { $failures++; Write-Output "   FAILED" } else { Write-Output "   ok" }

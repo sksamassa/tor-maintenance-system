@@ -10,6 +10,8 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
 
+import { readdirSync } from "node:fs";
+
 import { paragraphTexts, readDocumentXml, readZipEntry } from "../helpers/docx.ts";
 
 const REPORT = "2378__МОПИС_задание_3.2.docx";
@@ -71,4 +73,26 @@ test("объём и таблицы соответствуют требовани
 
   assert.ok(tables >= 20, `таблиц: ${tables}`);
   assert.ok(paragraphs >= 1500, `непустых абзацев: ${paragraphs}`);
+});
+
+test("каждый скриншот на диске попал в отчёт", () => {
+  // Seventeen diagrams are generated from the code and the schema (see docs/diagrams);
+  // everything after them is a screenshot supplied from the running application.
+  const BASE_FIGURES = 17;
+  let files: string[] = [];
+  try {
+    files = readdirSync("docs/report/screenshots").filter((name) => name.endsWith(".png"));
+  } catch {
+    files = [];
+  }
+
+  const captions = paragraphTexts(readDocumentXml(REPORT)).filter((text) =>
+    /^Рисунок \d+ —/u.test(text),
+  );
+
+  assert.equal(
+    captions.length,
+    BASE_FIGURES + files.length,
+    `рисунков в отчёте ${captions.length}, а на диске ${files.length} скриншотов + ${BASE_FIGURES} схемы`,
+  );
 });

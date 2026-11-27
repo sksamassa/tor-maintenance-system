@@ -1,0 +1,50 @@
+/*
+ * Database procedures and trigger functions: which invariant is enforced where.
+ *
+ * The schema alone does not show this. A reader looking at tables cannot tell that an issued
+ * plan is immutable or that a reading is judged at insert time; this figure is the map.
+ */
+digraph procedures {
+  graph [rankdir=TB, fontname="Arial", fontsize=11, nodesep=0.3, ranksep=0.4, bgcolor="white"];
+  node  [shape=plaintext, fontname="Arial", fontsize=10];
+  edge  [fontname="Arial", fontsize=9, color="#333333"];
+
+  t1 [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4">
+      <TR><TD BGCOLOR="#F6EDE3"><B>guard_issued_plan_works()</B> — триггер</TD></TR>
+      <TR><TD ALIGN="LEFT">BEFORE INSERT, DELETE ON plan_work</TD></TR>
+      <TR><TD ALIGN="LEFT">состав выпущенного плана неизменен; внеплановая работа разрешена</TD></TR>
+    </TABLE>>];
+
+  t2 [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4">
+      <TR><TD BGCOLOR="#F6EDE3"><B>evaluate_parameter_reading()</B> — триггер</TD></TR>
+      <TR><TD ALIGN="LEFT">BEFORE INSERT, UPDATE ON parameter_reading</TD></TR>
+      <TR><TD ALIGN="LEFT">вычисляет допуск и причину; значение вне перечня отклоняется</TD></TR>
+    </TABLE>>];
+
+  t3 [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4">
+      <TR><TD BGCOLOR="#F6EDE3"><B>check_role_assignment()</B> — триггер</TD></TR>
+      <TR><TD ALIGN="LEFT">BEFORE INSERT, UPDATE ON role_assignment</TD></TR>
+      <TR><TD ALIGN="LEFT">проверяет ограничения назначения (три формы выражения)</TD></TR>
+    </TABLE>>];
+
+  t4 [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4">
+      <TR><TD BGCOLOR="#F6EDE3"><B>audit_normative_change()</B> — триггер</TD></TR>
+      <TR><TD ALIGN="LEFT">AFTER INSERT, UPDATE, DELETE</TD></TR>
+      <TR><TD ALIGN="LEFT">журнал с автором и значениями; без атрибуции — отказ</TD></TR>
+    </TABLE>>];
+
+  proc [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4">
+      <TR><TD BGCOLOR="#E8EEF7"><B>issue_plan(plan_id)</B> — функция</TD></TR>
+      <TR><TD ALIGN="LEFT">подбор применимых шаблонов · расчёт сроков · снимок состава</TD></TR>
+    </TABLE>>];
+
+  t1 -> t2 [style=invis];
+  t2 -> t3 [style=invis];
+  t3 -> t4 [style=invis];
+  t4 -> proc [style=invis];
+}

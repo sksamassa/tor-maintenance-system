@@ -37,6 +37,7 @@ SECTIONS = [
     ("docs/report/stage3-class-model.md", "3. Модель классов этапа проектирования"),
     ("docs/report/03-figure.md", None),
     ("docs/report/03b-class-descriptions.md", None),
+    ("docs/report/03c-system-design.md", None),
     ("docs/report/04-figure.md", None),
     ("docs/report/stage4-description.md", "4. Модель хранения"),
     ("docs/report/04b-entity-descriptions.md", None),
@@ -44,6 +45,7 @@ SECTIONS = [
     ("docs/report/05b-testing-methodology.md", None),
     ("docs/report/06-design-decisions.md", None),
     ("docs/report/07-deployment.md", "7. Развёртывание и порядок работы"),
+    ("docs/report/08-screenshots.md", "8. Скриншоты работы системы"),
     ("docs/report/06-conclusion.md", None),
     ("docs/report/appendix-1-metadata.md", None),
     ("docs/report/appendix-2-examples.md", None),
@@ -216,6 +218,43 @@ def add_figure(document: Document, path: Path) -> bool:
     paragraph.paragraph_format.keep_with_next = True
     return True
 
+# Screenshots of the running application, in the order the assignment lists the capabilities.
+SCREENSHOT_DIR = ROOT / "docs" / "report" / "screenshots"
+SCREENSHOTS = [
+    ("01-classifiers.png", "Классификаторы объектов ТОР: дерево узлов и добавление подкласса"),
+    ("02-templates.png", "Шаблоны ТОР: состав работ, порядок и требуемые ресурсы"),
+    ("03-parameters.png", "Параметры подкласса ТОР: состав, единицы и ограничения"),
+    ("04-organization.png", "Модель организации ТОР: роли, ограничения и варианты работ"),
+    ("05-plans.png", "Планы ТОР: сформированный план с составом работ"),
+    ("06-plan-fact.png", "План и факт: сроки, отметки о выполнении и исполнители"),
+    ("07-execution.png", "Учёт выполнения ТОР: отметка о выполнении работы"),
+]
+
+
+def add_screenshots(document: Document) -> int:
+    """Insert the screenshots that exist, continuing the figure numbering.
+
+    Missing files are skipped rather than replaced by a placeholder: a report should not
+    pretend to show a screen it does not show. The caller includes the section only when at
+    least one file is present.
+    """
+    existing = [(name, caption) for name, caption in SCREENSHOTS if (SCREENSHOT_DIR / name).exists()]
+    if not existing:
+        return 0
+
+    # Continue numbering after the figures already assembled (numbered in their markdown).
+    numbers = [
+        int(match.group(1))
+        for paragraph in document.paragraphs
+        if (match := re.match(r"Рисунок (\d+) — ", paragraph.text.strip()))
+    ]
+    next_number = max(numbers, default=0) + 1
+
+    for index, (name, caption) in enumerate(existing):
+        add_figure(document, SCREENSHOT_DIR / name)
+        add_body(document, f"Рисунок {next_number + index} — {caption}.")
+        document.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+    return len(existing)
 def add_markdown(document: Document, path: Path, skip_title: bool = False) -> tuple[int, int, int]:
     """Convert a generated markdown file; returns (blocks, tables, code blocks)."""
     if not path.exists():
@@ -387,9 +426,18 @@ def main() -> None:
 
     totals = {"blocks": 2, "tables": 0, "listings": 0}
     for relative, title in SECTIONS:
+        # The screenshot section is included only when at least one screenshot exists; the
+        # guard sits before the heading so an empty section cannot appear in the report.
+        if relative.endswith("08-screenshots.md") and not any(
+            (SCREENSHOT_DIR / name).exists() for name, _ in SCREENSHOTS
+        ):
+            continue
+
         if title:
             add_heading(document, title, 1)
         blocks, tables, listings = add_markdown(document, ROOT / relative, skip_title=bool(title))
+        if relative.endswith("08-screenshots.md"):
+            add_screenshots(document)
         totals["blocks"] += blocks
         totals["tables"] += tables
         totals["listings"] += listings

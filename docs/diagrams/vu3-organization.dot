@@ -1,0 +1,18 @@
+/* ВУ-3. Настройка модели организации ТОР. */
+digraph vu3 {
+  graph [rankdir=LR, fontname="Arial", fontsize=11, nodesep=0.6, ranksep=1.1, bgcolor="white"];
+  node  [fontname="Arial", fontsize=10];
+  edge  [color="#333333"];
+
+  actor [shape=box, style="rounded", label=<<B>Администратор</B><BR/><FONT POINT-SIZE="9">настраивает модель организации</FONT>>];
+  usecases [shape=plaintext, label=<
+    <TABLE BORDER="0" CELLSPACING="14" CELLPADDING="0">
+      <TR><TD><FONT>Просмотреть роли и их исполнителей</FONT></TD></TR>
+      <TR><TD><FONT>Назначить роль пользователю в области действия</FONT></TD></TR>
+      <TR><TD><FONT>Задать ограничение назначения (три формы выражений)</FONT></TD></TR>
+      <TR><TD><FONT>Выбрать вариант организации работ</FONT></TD></TR>
+    </TABLE>>];
+
+  actor -> usecases [dir=none, penwidth=1.1];
+  { rank=same; actor; usecases; }
+}

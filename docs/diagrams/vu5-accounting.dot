@@ -1,0 +1,28 @@
+/* ВУ-5. Учёт выполнения работ и контроль параметров. */
+digraph vu5 {
+  graph [rankdir=LR, fontname="Arial"; nodesep=0.5, ranksep=1.0, bgcolor="white"];
+  node  [fontname="Arial", fontsize=10];
+  edge  [color="#333333"];
+
+  engineer [shape=box, style="rounded", label=<<B>Инженер</B><BR/><FONT POINT-SIZE="9">контролирует состояние</FONT>>];
+  executor [shape=box, style="rounded", label=<<B>Исполнитель</B><BR/><FONT POINT-SIZE="9">выполняет работы</FONT>>];
+
+  parameters [shape=plaintext, label=<
+    <TABLE BORDER="0" CELLSPACING="12" CELLPADDING="0">
+      <TR><TD><FONT>Зафиксировать измерение параметра</FONT></TD></TR>
+      <TR><TD><FONT>Просмотреть историю контроля экземпляра</FONT></TD></TR>
+      <TR><TD><FONT>Зарегистрировать неисправность</FONT></TD></TR>
+    </TABLE>>];
+
+  works [shape=plaintext, label=<
+    <TABLE BORDER="0" CELLSPACING="12" CELLPADDING="0">
+      <TR><TD><FONT>Отметить выполнение работы плана</FONT></TD></TR>
+      <TR><TD><FONT>Указать израсходованные ресурсы</FONT></TD></TR>
+      <TR><TD><FONT>Добавить внеплановую работу по неисправности</FONT></TD></TR>
+    </TABLE>>];
+
+  engineer -> parameters [dir=none, penwidth=1.1];
+  executor -> works [dir=none, penwidth=1.1];
+  { rank=same; engineer; parameters; }
+  { rank=same; executor; works; }
+}

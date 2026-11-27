@@ -1,0 +1,18 @@
+/* ВУ-1. Ведение классификатора объектов ТОР. */
+digraph vu1 {
+  graph [rankdir=LR, fontname="Arial", fontsize=11, nodesep=0.6, ranksep=1.1, bgcolor="white"];
+  node  [fontname="Arial", fontsize=10];
+  edge  [color="#333333"];
+
+  actor [shape=box, style="rounded", label=<<B>Методист</B><BR/><FONT POINT-SIZE="9">Администратор</FONT>>];
+  usecases [shape=plaintext, label=<
+    <TABLE BORDER="0" CELLSPACING="14" CELLPADDING="0">
+      <TR><TD><FONT>Просмотреть дерево классификатора</FONT></TD></TR>
+      <TR><TD><FONT>Добавить узел (класс, группа, модель, артикул)</FONT></TD></TR>
+      <TR><TD><FONT>Изменить наименование узла</FONT></TD></TR>
+      <TR><TD><FONT>Деактивировать узел с сохранением истории</FONT></TD></TR>
+    </TABLE>>];
+
+  actor -> usecases [dir=none, penwidth=1.1];
+  { rank=same; actor; usecases; }
+}

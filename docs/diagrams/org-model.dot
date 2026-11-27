@@ -1,0 +1,51 @@
+/*
+ * The organization model: roles, scoped assignments, and constraints on them.
+ *
+ * A role is assigned to a user within a scope, and constraints are evaluated by a trigger on
+ * every assignment. Laid out as a chain so it prints legibly at page width.
+ */
+digraph org_model {
+  graph [rankdir=TB, fontname="Arial", fontsize=11, nodesep=0.3, ranksep=0.45, bgcolor="white"];
+  node  [shape=plaintext, fontname="Arial", fontsize=10];
+  edge  [fontname="Arial", fontsize=9, color="#333333"];
+
+  user [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4">
+      <TR><TD BGCOLOR="#E8EEF7"><B>Пользователь</B></TD></TR>
+      <TR><TD ALIGN="LEFT">адрес электронной почты {UNIQUE}</TD></TR>
+      <TR><TD ALIGN="LEFT">хеш пароля (Argon2id), имя</TD></TR>
+    </TABLE>>];
+
+  assignment [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4">
+      <TR><TD BGCOLOR="#E8EEF7"><B>Назначение роли</B></TD></TR>
+      <TR><TD ALIGN="LEFT">область: вид работ | экземпляр | система</TD></TR>
+      <TR><TD ALIGN="LEFT">идентификатор области, период действия</TD></TR>
+      <TR><TD ALIGN="LEFT">{UNIQUE без NULL: роль + пользователь + область}</TD></TR>
+    </TABLE>>];
+
+  role [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4">
+      <TR><TD BGCOLOR="#E8EEF7"><B>Роль</B></TD></TR>
+      <TR><TD ALIGN="LEFT">код {UNIQUE}</TD></TR>
+      <TR><TD ALIGN="LEFT">администратор, методист, инженер,<BR/>планировщик, исполнитель</TD></TR>
+    </TABLE>>];
+
+  constraint [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4">
+      <TR><TD BGCOLOR="#E8EEF7"><B>Ограничение назначения</B></TD></TR>
+      <TR><TD ALIGN="LEFT">форма: max_assignments | requires_role | forbid_role</TD></TR>
+      <TR><TD ALIGN="LEFT">область действия</TD></TR>
+    </TABLE>>];
+
+  variant [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4">
+      <TR><TD BGCOLOR="#E8EEF7"><B>Вариант организации работ</B></TD></TR>
+      <TR><TD ALIGN="LEFT">код {UNIQUE}, состав ролей</TD></TR>
+    </TABLE>>];
+
+  user -> assignment [label="получает (0..*)", arrowhead=crow];
+  assignment -> role [label="на основании (1)", arrowhead=crow];
+  role -> constraint [label="ограничивается (0..*)", arrowhead=crow, dir=both, arrowtail=tee];
+  variant -> role [label="включает (1..*)", arrowhead=crow, style=dashed];
+}

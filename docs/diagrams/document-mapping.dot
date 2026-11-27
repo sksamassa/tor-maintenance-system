@@ -1,0 +1,34 @@
+/*
+ * Which source document feeds which group of analysis models.
+ *
+ * Documents and model groups are laid out as two columns so each row reads as one mapping;
+ * a horizontal layout made the drawing too wide to print legibly at page width.
+ */
+digraph document_mapping {
+  graph [rankdir=TB, fontname="Arial", fontsize=11, nodesep=0.25, ranksep=0.6, bgcolor="white"];
+  node  [shape=plaintext, fontname="Arial", fontsize=10];
+  edge  [color="#555555", penwidth=1.1, fontname="Arial", fontsize=9];
+
+  doc1 [label=<<B>Паспорт изделия</B><BR/><FONT POINT-SIZE="8">модель, заводской номер, партия, состав</FONT>>];
+  doc2 [label=<<B>Журнал ТО</B><BR/><FONT POINT-SIZE="8">виды работ, последовательность, периодичность</FONT>>];
+  doc3 [label=<<B>Нормативные таблицы</B><BR/><FONT POINT-SIZE="8">правила, допуски, ограничения параметров</FONT>>];
+  doc4 [label=<<B>Наряд-заказ</B><BR/><FONT POINT-SIZE="8">план работ, сроки, исполнители, отметки</FONT>>];
+
+  g1 [label=<<B>Группа 1</B><BR/><FONT POINT-SIZE="8">объекты и экземпляры ТОР</FONT>>];
+  g2 [label=<<B>Группа 2</B><BR/><FONT POINT-SIZE="8">структура работ по ТОР</FONT>>];
+  g3 [label=<<B>Группа 3</B><BR/><FONT POINT-SIZE="8">правила и ограничения</FONT>>];
+  g4 [label=<<B>Группа 4</B><BR/><FONT POINT-SIZE="8">планирование и учёт</FONT>>];
+
+  doc1 -> g1 [label="порождает"];
+  doc2 -> g2 [label="порождает"];
+  doc3 -> g3 [label="порождает"];
+  doc4 -> g4 [label="порождает"];
+
+  /* One row per document: keep each document and its group on a separate rank. */
+  doc1 -> doc2 [style=invis];
+  doc2 -> doc3 [style=invis];
+  doc3 -> doc4 [style=invis];
+  g1 -> g2 [style=invis];
+  g2 -> g3 [style=invis];
+  g3 -> g4 [style=invis];
+}

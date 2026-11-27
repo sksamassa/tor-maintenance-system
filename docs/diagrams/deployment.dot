@@ -1,0 +1,32 @@
+/*
+ * Deployment: what runs where, and how a request reaches the database.
+ *
+ * One application server process, one database, and the browser. TLS is terminated by the
+ * reverse proxy in a production deployment; in the demonstrated configuration the same
+ * process serves over plain HTTP on the local network.
+ */
+digraph deployment {
+  graph [rankdir=TB, fontname="Arial", fontsize=11, nodesep=0.4, ranksep=0.7, bgcolor="white"];
+  node  [shape=plaintext, fontname="Arial", fontsize=10];
+  edge  [color="#444444", fontname="Arial", fontsize=8, penwidth=1.1];
+
+  subgraph cluster_client {
+    label="Рабочая станция пользователя"; fontname="Arial"; fontsize=10; style=dashed; color="#999999";
+    browser [label=<<B>&laquo;component&raquo;<BR/>Браузер</B><BR/><FONT POINT-SIZE="8">страницы, формы, сессионная кука</FONT>>];
+  }
+
+  subgraph cluster_server {
+    label="Сервер приложения"; fontname="Arial"; fontsize=10; style=dashed; color="#999999";
+    next [label=<<B>&laquo;component&raquo;<BR/>Node.js · Next.js 15</B><BR/><FONT POINT-SIZE="8">серверный рендеринг, действия, API<BR/>порт 3000</FONT>>];
+    env [label=<<B>&laquo;artifact&raquo;<BR/>.env</B><BR/><FONT POINT-SIZE="8">строка подключения, AUTH_SECRET</FONT>>];
+  }
+
+  subgraph cluster_db {
+    label="Сервер базы данных"; fontname="Arial"; fontsize=10; style=dashed; color="#999999";
+    postgres [label=<<B>&laquo;device&raquo;<BR/>PostgreSQL 16</B><BR/><FONT POINT-SIZE="8">127.0.0.1:5432 · tor_dev / tor_test<BR/>схема, функции, триггеры</FONT>>, shape=cylinder, style=filled, fillcolor="#F2F2F2"];
+  }
+
+  browser -> next [label="HTTP : 3000"];
+  next -> env [label="читает при старте", style=dashed, arrowhead=none];
+  next -> postgres [label="TCP : 5432 (pg, Kysely)"];
+}

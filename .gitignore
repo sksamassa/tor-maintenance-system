@@ -47,3 +47,9 @@ docs/report/draft-report.docx
 
 # One-time backup of the assignment template title page
 docs/report/template-title-page.backup.docx
+# Extracted images from the reference example documents — derived, regenerable, and not ours.
+docs/report/_ref/
+docs/report/_ref_images/
+# Downloaded tooling (PlantUML attempt) and the reference documents supplied for style only.
+tools/
+ПримерЗад3_*.docx

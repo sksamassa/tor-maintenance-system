@@ -33,6 +33,10 @@ Step "class model JSON"            { & $node --env-file-if-exists=.env scripts/e
 Step "class diagram figure"        { & $python scripts/render_classdiagram.py }
 Step "use-case catalogue"          { & $node scripts/build-stage2-usecases.mjs }
 Step "use-case figure"             { & $python scripts/render_usecase.py }
+
+Step "analysis class figures"      { & $node scripts/render-analysis-classes.mjs }
+Step "UML figures (Graphviz)"       { & $node scripts/render-uml.mjs }
+Step "UML figures (SVG)"            { & $node scripts/render-uml-svg.mjs }
 Step "worked examples appendix"    { & $node --env-file-if-exists=.env scripts/build-examples-appendix.mjs }
 
 # Assembly and publication.
