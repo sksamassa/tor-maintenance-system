@@ -9,7 +9,11 @@ import { z } from "zod";
  */
 
 /** A positive integer surrogate key. Coerces path/query strings. */
-export const idSchema = z.coerce.number().int().positive();
+export const idSchema = z.coerce
+  .number()
+  .int()
+  .positive()
+  .describe("Идентификатор записи: положительное целое число");
 
 /** Text that must contain at least one non-whitespace character. */
 export const requiredTextSchema = z
@@ -25,10 +29,14 @@ export const emailSchema = z
   .email("Некорректный адрес электронной почты");
 
 /** An ISO-8601 timestamp with a timezone. */
-export const timestampSchema = z.iso.datetime({ offset: true });
+export const timestampSchema = z.iso
+  .datetime({ offset: true })
+  .describe("Момент времени в формате ISO-8601 с указанием часового пояса");
 
 /** A calendar date in YYYY-MM-DD form. */
-export const dateOnlySchema = z.iso.date();
+export const dateOnlySchema = z.iso
+  .date()
+  .describe("Календарная дата в формате ГГГГ-ММ-ДД");
 
 /** Pagination query parameters. */
 export const paginationQuerySchema = z.object({

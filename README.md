@@ -68,6 +68,11 @@ pnpm build
 **Состояние проверок.** `pnpm typecheck` и `pnpm lint` проходят на текущем коде.
 Сценарии `db/scripts/verify-*.mjs` (56 проверок, десять файлов) выполнялись и проходят.
 
+Описание программного интерфейса доступно в трёх видах: `GET /api/openapi.json` (действующий
+документ, формируется из схем Zod), `docs/api.md` (справочник для чтения) и
+`specs/001-tor-management-system/contracts/openapi.runtime.json` (машиночитаемая копия).
+Обе статические копии перегенерируются командой `node scripts/emit-openapi.mjs`; их
+расхождение с кодом обнаруживается в `scripts/quality-gate.ps1`.
 Модульные тесты: `tests/unit/params/constraints.test.ts` — 4 проверки, выполняются командой
 `pnpm test:node` (встроенный запуск Node, без дочерних процессов). Набор
 `tests/unit/normative/template-order.test.ts` написан под Vitest и в этой среде не

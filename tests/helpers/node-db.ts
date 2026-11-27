@@ -10,6 +10,13 @@
  */
 import pg from "pg";
 
+// Mirror the parsers registered in src/db/client.ts. Without them the harness would see
+// `date` as a JS Date and numeric as a string — a different driver than production, which is
+// how the earlier "Objects are not valid as a React child" defect arose in the first place.
+pg.types.setTypeParser(20, (value) => Number(value));
+pg.types.setTypeParser(1700, (value) => Number(value));
+pg.types.setTypeParser(1082, (value) => value);
+
 /** Refuse to run against anything that is not obviously the test database. */
 export function connectionString(): string {
   const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL ?? "";

@@ -19,9 +19,9 @@ export const planWorkStatusSchema = z.enum([
 
 export const createPlanSchema = z
   .object({
-    instanceId: idSchema,
-    periodStart: dateOnlySchema,
-    periodEnd: dateOnlySchema,
+    instanceId: idSchema.describe("Экземпляр изделия, для которого формируется план"),
+    periodStart: dateOnlySchema.describe("Начало планируемого периода"),
+    periodEnd: dateOnlySchema.describe("Окончание планируемого периода"),
   })
   .refine((value) => value.periodEnd >= value.periodStart, {
     message: "Окончание периода не может быть раньше начала",

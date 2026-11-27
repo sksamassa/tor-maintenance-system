@@ -21,13 +21,35 @@ const createParameterDefSchemaBase = z.object({
 
 export const createReadingSchema = z
   .object({
-    instanceId: z.coerce.number().int().positive(),
-    parameterDefId: z.coerce.number().int().positive(),
-    valueNum: z.coerce.number().finite().nullable().default(null),
-    valueText: z.string().trim().max(200).nullable().default(null),
-    valueBool: z.boolean().nullable().default(null),
-    measuredAt: z.iso.datetime({ offset: true }).or(z.iso.date()).optional(),
-    source: z.enum(["manual", "sensor", "imported"]).default("manual"),
+    instanceId: z.coerce.number().int().positive().describe("Экземпляр изделия"),
+    parameterDefId: z.coerce.number().int().positive().describe("Контролируемый параметр"),
+    valueNum: z.coerce
+      .number()
+      .finite()
+      .nullable()
+      .default(null)
+      .describe("Числовое значение; заполняется для параметров типа numeric"),
+    valueText: z
+      .string()
+      .trim()
+      .max(200)
+      .nullable()
+      .default(null)
+      .describe("Текстовое значение; заполняется для параметров типа enum"),
+    valueBool: z
+      .boolean()
+      .nullable()
+      .default(null)
+      .describe("Логическое значение; заполняется для параметров типа boolean"),
+    measuredAt: z.iso
+      .datetime({ offset: true })
+      .or(z.iso.date())
+      .optional()
+      .describe("Момент измерения; при отсутствии принимается текущий"),
+    source: z
+      .enum(["manual", "sensor", "imported"])
+      .default("manual")
+      .describe("Источник измерения: ручной ввод, датчик или импорт"),
   })
   .refine(
     (value) =>

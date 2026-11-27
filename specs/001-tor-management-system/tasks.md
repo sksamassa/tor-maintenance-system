@@ -163,7 +163,7 @@ actual resources, then change a normative rule and verify the issued plan is unc
 
 ### Tests for User Story 2 (REQUIRED — write first, verify they fail) ⚠️
 
-- [ ] T042 [P] [US2] Unit test for applicability resolution and due-date computation in
+- [X] T042 [P] [US2] Unit test for applicability resolution and due-date computation in
   `tests/unit/planning/plan-generation.test.ts` with golden fixtures from the reference documents
 - [X] T043 [P] [US2] Integration test for plan issue freezing in
   `tests/integration/planning/plan-freeze.test.ts` asserting the issued plan is byte-identical after a rule
